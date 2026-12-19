@@ -1,13 +1,7 @@
 """Özet panosu."""
-import os
-import sys
+import customtkinter as ctk
 
-# Dosya tek başına çalıştırılabilsin (önizleme) diye proje kökünü yola ekle
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
-from gui.ortak import hata_goster, metin, tablo_olustur, tablo_stili  # noqa: E402
-
-import customtkinter as ctk  # noqa: E402
+from uygulama.gui.ortak import hata_goster, metin, tablo_olustur, tablo_stili
 
 KARTLAR = ["Toplam Proje", "Devam Eden Proje", "Aktif Çevirmen", "Bekleyen Görev"]
 

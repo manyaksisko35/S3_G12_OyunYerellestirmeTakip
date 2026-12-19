@@ -1,6 +1,6 @@
 """İş kuralları: arayüzün çağırdığı tüm metotlar burada.
 
-Veriler MySQL'de tutulur (şema: kod/sql/sema.sql). Arayüze dönen satırlar
+Veriler MySQL'de tutulur (şema: sql/sema.sql). Arayüze dönen satırlar
 tuple'dır; sırası ekranların beklediği sıradır. Tarihler `date` olarak döner.
 
 Alanlar önce Python'da doğrulanır (anlaşılır mesajlar için); tablolardaki
@@ -9,9 +9,9 @@ Kurala aykırı her durumda kullanıcıya gösterilecek mesajla ValueError atıl
 """
 from datetime import date, timedelta
 
-import dogrulama as d
-from sabitler import DILLER, GOREV_DURUMLARI, PROJE_DURUMLARI
-from veritabani import MysqlVeritabani
+from uygulama import dogrulama as d
+from uygulama.sabitler import DILLER, GOREV_DURUMLARI, PROJE_DURUMLARI
+from uygulama.veritabani import MysqlVeritabani
 
 TAMAMLANDI = "Tamamlandı"
 YAKLASAN_GUN = 14            # panelde gösterilecek teslim aralığı (gün)

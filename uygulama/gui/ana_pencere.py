@@ -1,13 +1,13 @@
 """Ana pencere: sol menü + içerik alanı."""
 import customtkinter as ctk
 
-from gui.cevirmen_ekrani import CevirmenEkrani
-from gui.gorev_ekrani import GorevEkrani
-from gui.musteri_ekrani import MusteriEkrani
-from gui.ortak import hata_goster, tablo_stili
-from gui.panel_ekrani import PanelEkrani
-from gui.proje_ekrani import ProjeEkrani
-from gui.sozluk_ekrani import SozlukEkrani
+from uygulama.gui.cevirmen_ekrani import CevirmenEkrani
+from uygulama.gui.gorev_ekrani import GorevEkrani
+from uygulama.gui.musteri_ekrani import MusteriEkrani
+from uygulama.gui.ortak import hata_goster, tablo_stili
+from uygulama.gui.panel_ekrani import PanelEkrani
+from uygulama.gui.proje_ekrani import ProjeEkrani
+from uygulama.gui.sozluk_ekrani import SozlukEkrani
 
 EKRANLAR = {
     "Panel": PanelEkrani,

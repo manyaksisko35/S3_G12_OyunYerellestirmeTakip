@@ -1,20 +1,18 @@
 """Veritabanını kurar: şemayı oluşturur ve isteğe bağlı örnek verileri yükler.
 
 Kullanım (proje kökünden):
-    python kod/kurulum.py           # şema + örnek veriler
-    python kod/kurulum.py --bos     # yalnızca şema (boş tablolar)
+    python kurulum.py           # şema + örnek veriler
+    python kurulum.py --bos     # yalnızca şema (boş tablolar)
 
 DİKKAT: Tablolar silinip yeniden oluşturulur, mevcut veriler gider.
-Aynı işlem phpMyAdmin'den kod/sql/sema.sql ve kod/sql/ornek_veri.sql
+Aynı işlem phpMyAdmin'den sql/sema.sql ve sql/ornek_veri.sql
 dosyaları içe aktarılarak da yapılabilir.
 """
 import os
 import sys
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-
-from veritabani import (SQL_KLASORU, VeritabaniHatasi, ayarlari_oku,  # noqa: E402
-                        baglanti_ac, sql_dosyasini_calistir)
+from uygulama.veritabani import (SQL_KLASORU, VeritabaniHatasi, ayarlari_oku,
+                                 baglanti_ac, sql_dosyasini_calistir)
 
 
 def main():

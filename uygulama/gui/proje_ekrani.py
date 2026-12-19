@@ -1,12 +1,6 @@
 """Proje ekranı."""
-import os
-import sys
-
-# Dosya tek başına çalıştırılabilsin (önizleme) diye proje kökünü yola ekle
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
-from gui.ortak import DILLER, CrudEkrani, Girdi, KayitSecim, Secim, onizleme  # noqa: E402
-from sabitler import PROJE_DURUMLARI as DURUMLAR  # noqa: E402
+from uygulama.gui.ortak import CrudEkrani, Girdi, KayitSecim, Secim, onizleme
+from uygulama.sabitler import DILLER, PROJE_DURUMLARI as DURUMLAR
 
 
 class ProjeEkrani(CrudEkrani):

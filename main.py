@@ -1,8 +1,8 @@
 from tkinter import Tk, messagebox
 
-from gui.ana_pencere import AnaPencere
-from servis import Servis
-from veritabani import VeritabaniHatasi
+from uygulama.gui.ana_pencere import AnaPencere
+from uygulama.servis import Servis
+from uygulama.veritabani import VeritabaniHatasi
 
 
 def main():

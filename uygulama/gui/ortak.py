@@ -3,8 +3,6 @@ from tkinter import messagebox, ttk
 
 import customtkinter as ctk
 
-from sabitler import DILLER  # noqa: F401  (ekranlar buradan içe aktarır)
-
 ARAMA_GECIKMESI = 300        # ms: yazma bitince bu kadar bekleyip sorgu atılır
 HATA_TEKRAR_SURESI = 3       # sn: aynı sistem hatası bu süre içinde tekrar gösterilmez
 _son_hata = {"mesaj": None, "zaman": 0.0}

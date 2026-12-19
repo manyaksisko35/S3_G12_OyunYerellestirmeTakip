@@ -1,6 +1,6 @@
 """MySQL bağlantı katmanı.
 
-Bağlantı bilgileri kod/db_ayar.ini dosyasından okunur (örnek için
+Bağlantı bilgileri proje kökündeki db_ayar.ini dosyasından okunur (örnek için
 db_ayar.ornek.ini). Dosya yoksa XAMPP varsayılanları kullanılır:
 localhost:3306, kullanıcı root, şifresiz, veritabanı oyun_yerellestirme.
 
@@ -14,7 +14,8 @@ import os
 import mysql.connector
 from mysql.connector import errorcode
 
-KOK = os.path.dirname(os.path.abspath(__file__))
+# Proje kökü (uygulama/ klasörünün bir üstü)
+KOK = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 AYAR_YOLU = os.path.join(KOK, "db_ayar.ini")
 SQL_KLASORU = os.path.join(KOK, "sql")
 
@@ -65,14 +66,14 @@ def hata_cevir(hata):
         return ValueError(f"Geçersiz veya çok uzun değer: {hata.msg}")
     if kod == errorcode.ER_ACCESS_DENIED_ERROR:
         return VeritabaniHatasi("MySQL kullanıcı adı veya şifresi hatalı.\n"
-                                "kod/db_ayar.ini dosyasını kontrol edin.")
+                                "db_ayar.ini dosyasını kontrol edin.")
     if kod == errorcode.ER_BAD_DB_ERROR:
         return VeritabaniHatasi(
             "Veritabanı bulunamadı.\nÖnce kurulumu çalıştırın:\n"
-            "python kod/kurulum.py   (veya kod/sql/sema.sql dosyasını içe aktarın)")
+            "python kurulum.py   (veya sql/sema.sql dosyasını içe aktarın)")
     if kod == errorcode.ER_NO_SUCH_TABLE:
         return VeritabaniHatasi(f"Tablo bulunamadı, şema eksik olabilir:\n{hata.msg}\n"
-                                "kod/sql/sema.sql dosyasını çalıştırın.")
+                                "sql/sema.sql dosyasını çalıştırın.")
     if kod in (errorcode.CR_CONN_HOST_ERROR, errorcode.CR_CONNECTION_ERROR,
                errorcode.CR_SERVER_GONE_ERROR, errorcode.CR_SERVER_LOST,
                errorcode.CR_UNKNOWN_HOST):

@@ -4,5 +4,5 @@ __pycache__/
 .vscode/
 .idea/
 
-# Kişisel veritabanı ayarları (örnek: kod/db_ayar.ornek.ini)
-kod/db_ayar.ini
+# Kişisel veritabanı ayarları (örnek: db_ayar.ornek.ini)
+db_ayar.ini

@@ -1,0 +1,107 @@
+# Oyun Yerelleştirme Proje Takip Sistemi
+
+Oyun stüdyolarından gelen yerelleştirme (çeviri) projelerini takip eden bir masaüstü uygulaması.
+Müşteriler, çevirmenler, projeler, çevirmenlere dağıtılan görevler ve projeye özel terim
+sözlükleri tek yerden yönetilir.
+
+Python, [CustomTkinter](https://github.com/TomSchimansky/CustomTkinter) ve MySQL ile yazılmıştır.
+
+## Özellikler
+
+- **Panel:** Toplam / devam eden proje, aktif çevirmen ve bekleyen görev sayıları; gecikmiş ve
+  14 gün içinde teslimi olan görevler
+- **Projeler:** Müşteri, dil çifti, tarihler, kelime sayısı, durum ve otomatik hesaplanan ilerleme yüzdesi
+- **Görevler:** Projeyi çevirmenlere parça parça dağıtma, durum takibi (Atandı → Çeviride → Kontrolde → Tamamlandı)
+- **Çevirmenler ve Müşteriler:** İletişim bilgileri, dil çifti, deneyim
+- **Terim Sözlüğü:** Her proje için kaynak ve hedef terimler, notlar
+- Her ekranda arama, görev ve terimlerde proje filtresi
+- Açık / koyu tema
+
+### Doğrulamalar ve kurallar
+
+- Zorunlu alanlar; e-posta, telefon (`0532 123 45 67` biçimine çevrilir), tarih (`GG.AA.YYYY`) ve sayı kontrolleri
+- Aynı firma, e-posta, proje, görev başlığı veya terim iki kez eklenemez
+- Göreve atanan çevirmenin dil çifti projeyle aynı olmalı, görevin teslim tarihi proje tarihleri
+  arasında kalmalı, görevlerin kelime toplamı projeyi aşmamalı
+- Bitmemiş görevi olan proje "Tamamlandı" yapılamaz
+- Bağlı kaydı olan müşteri, çevirmen veya proje silinemez
+
+Kurallar uygulamada kontrol edilir, veritabanındaki `UNIQUE`, `FOREIGN KEY` ve `CHECK`
+kısıtları da ikinci bir güvence sağlar.
+
+## Klasör yapısı
+
+```
+├── main.py               Uygulamayı başlatır
+├── kurulum.py            Veritabanını kurar (şema + örnek veriler)
+├── requirements.txt
+├── db_ayar.ornek.ini     Veritabanı bağlantı ayarları örneği
+├── sql/
+│   ├── sema.sql          Tablolar, ilişkiler, kısıtlar ve v_proje görünümü
+│   ├── ornek_veri.sql    Örnek kayıtlar
+│   └── ornek_sorgular.sql  Rapor sorguları
+└── uygulama/
+    ├── sabitler.py       Dil ve durum listeleri
+    ├── dogrulama.py      Form alanlarının doğrulanması
+    ├── veritabani.py     MySQL bağlantısı
+    ├── servis.py         İş kuralları ve SQL sorguları
+    └── gui/              Arayüz ekranları
+```
+
+## Kurulum
+
+**Gereksinimler:** Python 3.10+, MySQL 8 veya MariaDB 10.2+ (ör. XAMPP)
+
+1. Bağımlılıkları kurun:
+
+   ```bash
+   python -m venv .venv
+   .venv\Scripts\activate        # Windows
+   pip install -r requirements.txt
+   ```
+
+2. MySQL'i başlatın (XAMPP Control Panel → MySQL → Start).
+
+3. Bağlantı ayarları XAMPP'in varsayılanlarından farklıysa (`root`, şifresiz, `localhost:3306`)
+   `db_ayar.ornek.ini` dosyasını `db_ayar.ini` adıyla kopyalayıp düzenleyin.
+
+4. Veritabanını kurun:
+
+   ```bash
+   python kurulum.py          # şema + örnek veriler
+   python kurulum.py --bos    # yalnızca şema
+   ```
+
+   Aynı işlem phpMyAdmin'den `sql/sema.sql` ve `sql/ornek_veri.sql` içe aktarılarak da yapılabilir.
+
+   > Kurulum tabloları silip yeniden oluşturur, mevcut veriler gider.
+
+5. Uygulamayı çalıştırın:
+
+   ```bash
+   python main.py
+   ```
+
+## Veritabanı
+
+| Tablo      | İçerik                                           |
+|------------|--------------------------------------------------|
+| `musteri`  | Oyun stüdyoları                                  |
+| `cevirmen` | Çevirmenler ve dil çiftleri                      |
+| `proje`    | Yerelleştirme projeleri (→ `musteri`)            |
+| `gorev`    | Projelerin çevirmenlere dağıtılan parçaları (→ `proje`, `cevirmen`) |
+| `terim`    | Projeye özel terim sözlüğü (→ `proje`)           |
+
+`v_proje` görünümü projeleri müşteri adı ve ilerleme yüzdesiyle listeler. İlerleme, tamamlanan
+görevlerin kelime sayısının projenin toplam kelimesine oranıdır.
+
+`sql/ornek_sorgular.sql` içinde gecikmiş görevler, çevirmen iş yükü, müşteri başına proje,
+dil çiftine göre kelime gibi rapor sorguları bulunur.
+
+## Geliştirme
+
+Bir ekranı veritabanı olmadan, örnek verilerle tek başına açmak için (proje kökünden):
+
+```bash
+python -m uygulama.gui.proje_ekrani
+```
