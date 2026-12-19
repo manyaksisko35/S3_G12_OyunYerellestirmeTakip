@@ -6,9 +6,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from gui.ortak import DILLER, CrudEkrani, Girdi, KayitSecim, Secim, onizleme  # noqa: E402
-
-
-DURUMLAR = ["Beklemede", "Devam Ediyor", "Tamamlandı", "İptal"]
+from sabitler import PROJE_DURUMLARI as DURUMLAR  # noqa: E402
 
 
 class ProjeEkrani(CrudEkrani):

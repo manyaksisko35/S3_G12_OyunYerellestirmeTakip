@@ -6,9 +6,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from gui.ortak import CrudEkrani, Girdi, KayitSecim, Secim, onizleme  # noqa: E402
-
-
-DURUMLAR = ["Atandı", "Çeviride", "Kontrolde", "Tamamlandı"]
+from sabitler import GOREV_DURUMLARI as DURUMLAR  # noqa: E402
 
 
 class GorevEkrani(CrudEkrani):

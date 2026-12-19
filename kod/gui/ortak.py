@@ -2,8 +2,7 @@ from tkinter import messagebox, ttk
 
 import customtkinter as ctk
 
-DILLER = ["Türkçe", "İngilizce", "Almanca", "Fransızca",
-          "İspanyolca", "Japonca", "Rusça", "Portekizce"]
+from sabitler import DILLER  # noqa: F401  (ekranlar buradan içe aktarır)
 
 
 #Mesajlar

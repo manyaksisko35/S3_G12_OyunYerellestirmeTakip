@@ -3,3 +3,6 @@ venv/
 __pycache__/
 .vscode/
 .idea/
+
+# Kişisel veritabanı ayarları (örnek: kod/db_ayar.ornek.ini)
+kod/db_ayar.ini
