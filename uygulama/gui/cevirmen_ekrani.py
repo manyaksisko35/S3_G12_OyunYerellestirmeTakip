@@ -5,9 +5,14 @@ from uygulama.sabitler import DILLER
 
 class CevirmenEkrani(CrudEkrani):
     BASLIK = "Çevirmenler"
+    ACIKLAMA = "Çeviri ekibi"
     AD = "cevirmen"
-    SUTUNLAR = [("Ad", 100), ("Soyad", 100), ("E-posta", 170), ("Telefon", 120),
-                ("Kaynak Dil", 100), ("Hedef Dil", 100), ("Deneyim (yıl)", 110)]
+    SUTUNLAR = [("Ad Soyad", 135), ("E-posta", 185), ("Telefon", 120),
+                ("Dil Çifti", 165), ("Deneyim", 75)]
+
+    def tablo_degerleri(self, satir):
+        _, ad, soyad, eposta, telefon, kaynak, hedef, deneyim = satir
+        return (f"{ad} {soyad}", eposta, telefon, f"{kaynak} → {hedef}", f"{deneyim} yıl")
 
     def form_olustur(self, form):
         self.alanlar = [

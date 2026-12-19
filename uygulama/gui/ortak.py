@@ -1,24 +1,88 @@
+"""Ekranların ortak parçaları: mesajlar, tablo, form alanları, CRUD iskeleti."""
 import time
-from tkinter import messagebox, ttk
+from tkinter import TclError, messagebox, ttk
 
 import customtkinter as ctk
 
+from uygulama.gui import tema
+
 ARAMA_GECIKMESI = 300        # ms: yazma bitince bu kadar bekleyip sorgu atılır
 HATA_TEKRAR_SURESI = 3       # sn: aynı sistem hatası bu süre içinde tekrar gösterilmez
+BILDIRIM_SURESI = 2600       # ms: köşe bildiriminin ekranda kalma süresi
 _son_hata = {"mesaj": None, "zaman": 0.0}
 
 
-#Mesajlar
+# Mesajlar
+def bildirim(pencere, mesaj, tur="basari"):
+    """Pencerenin sağ alt köşesinde kısa süre görünen bildirim."""
+    kok = pencere.winfo_toplevel()
+    onceki = getattr(kok, "_bildirim", None)
+    if onceki is not None and onceki.winfo_exists():
+        onceki.destroy()
+
+    ikon_adi, renk = {"basari": ("tamam", tema.BASARI),
+                      "uyari": ("uyari", tema.UYARI)}[tur]
+    kutu = ctk.CTkFrame(kok, fg_color=tema.KART, border_width=1, border_color=tema.KENAR_GUCLU,
+                        corner_radius=12)
+    ctk.CTkLabel(kutu, text=tema.ikon(ikon_adi), font=tema.ikon_yazisi(15),
+                 text_color=renk, width=18).pack(side="left", padx=(16, 10), pady=14)
+    ctk.CTkLabel(kutu, text=mesaj, font=tema.yazi(13)).pack(side="left", padx=(0, 18), pady=14)
+    kutu.place(relx=1.0, rely=1.0, x=-28, y=-28, anchor="se")
+    kutu.lift()
+    kok._bildirim = kutu
+    kutu.after(BILDIRIM_SURESI, lambda: kutu.winfo_exists() and kutu.destroy())
+
+
 def bilgi(pencere, mesaj):
-    messagebox.showinfo("Başarılı", mesaj, parent=pencere)
+    bildirim(pencere, mesaj, "basari")
 
 
 def uyari(pencere, mesaj):
-    messagebox.showwarning("Uyarı", mesaj, parent=pencere)
+    bildirim(pencere, mesaj, "uyari")
 
 
-def onay(pencere, mesaj):
-    return messagebox.askyesno("Onay", mesaj, parent=pencere)
+def onay(pencere, mesaj, baslik="Kaydı sil", evet_yazisi="Sil"):
+    """Uygulamanın görünümünde, Evet/Vazgeç soran küçük pencere."""
+    kok = pencere.winfo_toplevel()
+    dialog = ctk.CTkToplevel(kok)
+    dialog.title(baslik)
+    dialog.resizable(False, False)
+    dialog.transient(kok)
+    sonuc = {"evet": False}
+
+    def kapat(evet):
+        sonuc["evet"] = evet
+        dialog.grab_release()
+        dialog.destroy()
+
+    kutu = ctk.CTkFrame(dialog, fg_color="transparent")
+    kutu.pack(fill="both", expand=True, padx=26, pady=(24, 22))
+    ctk.CTkLabel(kutu, text=baslik, font=tema.yazi(17, baslik=True), anchor="w"
+                 ).pack(fill="x")
+    ctk.CTkLabel(kutu, text=mesaj, font=tema.yazi(13), text_color=tema.SOLUK, anchor="w",
+                 justify="left", wraplength=340).pack(fill="x", pady=(6, 22))
+    butonlar = ctk.CTkFrame(kutu, fg_color="transparent")
+    butonlar.pack(fill="x")
+    ctk.CTkButton(butonlar, text=evet_yazisi, width=96, height=36, font=tema.yazi(13, kalin=True),
+                  fg_color=tema.TEHLIKE, hover_color=tema.TEHLIKE, command=lambda: kapat(True)
+                  ).pack(side="right")
+    hayalet_buton(butonlar, "Vazgeç", lambda: kapat(False), width=96).pack(side="right", padx=(0, 8))
+
+    dialog.bind("<Escape>", lambda _: kapat(False))
+    dialog.bind("<Return>", lambda _: kapat(True))
+    dialog.protocol("WM_DELETE_WINDOW", lambda: kapat(False))
+
+    # Ana pencerenin ortasına yerleştir
+    dialog.update_idletasks()
+    genislik, yukseklik = 400, dialog.winfo_reqheight()
+    x = kok.winfo_rootx() + (kok.winfo_width() - genislik) // 2
+    y = kok.winfo_rooty() + (kok.winfo_height() - yukseklik) // 3
+    dialog.geometry(f"{genislik}x{yukseklik}+{x}+{y}")
+    dialog.after(50, dialog.lift)
+    dialog.grab_set()
+    dialog.focus_force()
+    kok.wait_window(dialog)
+    return sonuc["evet"]
 
 
 def hata_goster(pencere, hata):
@@ -34,7 +98,7 @@ def hata_goster(pencere, hata):
     _son_hata.update(mesaj=mesaj, zaman=time.monotonic())   # pencere kapanınca say
 
 
-#Yardımcılar
+# Yardımcılar
 def metin(deger):
     """Servisten gelen değeri ekranda gösterilecek metne çevirir."""
     if deger is None:
@@ -44,56 +108,126 @@ def metin(deger):
     return str(deger)
 
 
-#Tablo
+def kart(master, **ayarlar):
+    """İnce kenarlıklı, yuvarlak köşeli yüzey."""
+    return ctk.CTkFrame(master, fg_color=tema.KART, border_width=1, border_color=tema.KENAR,
+                        corner_radius=tema.KOSE_KART, **ayarlar)
+
+
+def hayalet_buton(master, yazi, komut, tehlikeli=False, **ayarlar):
+    """Kenarlıklı, dolgusuz ikincil düğme."""
+    ayarlar.setdefault("height", 38)
+    return ctk.CTkButton(
+        master, text=yazi, command=komut, fg_color="transparent", border_width=1,
+        border_color=tema.TEHLIKE if tehlikeli else tema.KENAR_GUCLU,
+        text_color=tema.TEHLIKE if tehlikeli else tema.YAZI,
+        hover_color=tema.TEHLIKE_SOFT if tehlikeli else tema.YUZEY,
+        font=tema.yazi(13), **ayarlar)
+
+
+def sayfa_basligi(master, baslik, aciklama):
+    """Başlık + altında soluk açıklama; (çerçeve, açıklama etiketi) döndürür."""
+    kutu = ctk.CTkFrame(master, fg_color="transparent")
+    ctk.CTkLabel(kutu, text=baslik, font=tema.yazi(26, baslik=True), anchor="w",
+                 height=34).pack(anchor="w")
+    alt = ctk.CTkLabel(kutu, text=aciklama, font=tema.yazi(13), text_color=tema.SOLUK,
+                       anchor="w", height=20)
+    alt.pack(anchor="w")
+    return kutu, alt
+
+
+# Tablo
+_tablolar = []               # tema değişince etiket renkleri güncellensin
+
+
 def tablo_stili():
-    """Treeview'i o anki açık/koyu temaya göre boyar."""
-    koyu = ctk.get_appearance_mode() == "Dark"
-    zemin = "#2b2b2b" if koyu else "#ffffff"
-    yazi = "#e6e6e6" if koyu else "#1f1f1f"
-    baslik = "#1f1f1f" if koyu else "#dbe2ea"
-    secili = "#1f6aa5" if koyu else "#3b8ed0"
+    """ttk tablosunu o anki açık/koyu temaya göre boyar."""
+    zemin, yazi, soluk = tema.renk(tema.KART), tema.renk(tema.YAZI), tema.renk(tema.SOLUK)
+    aile = tema._aileleri_coz()
+    kalin = aile["metin_kalin"] or aile["metin"]
 
     stil = ttk.Style()
     stil.theme_use("clam")
-    stil.layout("Treeview", [("Treeview.treearea", {"sticky": "nswe"})])  # kenarlıksız
-    stil.configure("Treeview", background=zemin, fieldbackground=zemin,
-                   foreground=yazi, rowheight=30, borderwidth=0,
-                   font=("Segoe UI", 11))
-    stil.configure("Treeview.Heading", background=baslik, foreground=yazi,
-                   relief="flat", padding=(6, 8), font=("Segoe UI", 11, "bold"))
-    stil.map("Treeview", background=[("selected", secili)],
-             foreground=[("selected", "#ffffff")])
-    stil.map("Treeview.Heading", background=[("active", baslik)])
+    stil.layout("Treeview", [("Treeview.treearea", {"sticky": "nswe"})])   # kenarlıksız
+    stil.configure("Treeview", background=zemin, fieldbackground=zemin, foreground=yazi,
+                   rowheight=40, borderwidth=0, relief="flat", font=(aile["metin"], 10))
+    stil.configure("Treeview.Heading", background=zemin, foreground=soluk, relief="flat",
+                   borderwidth=0, padding=(4, 10), font=(kalin, 9))
+    stil.map("Treeview", background=[("selected", tema.renk(tema.VURGU_SOFT))],
+             foreground=[("selected", yazi)])
+    stil.map("Treeview.Heading", background=[("active", zemin)], relief=[("active", "flat")])
+
+    for tablo in list(_tablolar):
+        try:
+            canli = tablo.winfo_exists()
+        except TclError:                     # ait olduğu pencere kapanmış
+            canli = False
+        if not canli:
+            _tablolar.remove(tablo)
+            continue
+        tablo.tag_configure("uzerinde", background=tema.renk(tema.YUZEY))
+        tablo.tag_configure("gecikmis", foreground=tema.renk(tema.TEHLIKE))
+
+
+def _hucre(deger):
+    """Tablo hücresi: sol boşluk + binlik ayraç (23000 -> 23.000)."""
+    if isinstance(deger, int) and not isinstance(deger, bool) and abs(deger) >= 1000:
+        return f"  {deger:,}".replace(",", ".")
+    return f"  {metin(deger)}"
 
 
 def tablo_olustur(master, sutunlar):
     """sutunlar: [(başlık, genişlik), ...] -> (çerçeve, treeview)"""
-    cerceve = ctk.CTkFrame(master)
+    cerceve = ctk.CTkFrame(master, fg_color="transparent")
     cerceve.grid_columnconfigure(0, weight=1)
     cerceve.grid_rowconfigure(0, weight=1)
 
     idler = [f"s{i}" for i in range(len(sutunlar))]
-    tablo = ttk.Treeview(cerceve, columns=idler, show="headings",
-                         selectmode="browse")
+    tablo = ttk.Treeview(cerceve, columns=idler, show="headings", selectmode="browse")
     for sutun_id, (baslik, genislik) in zip(idler, sutunlar):
-        tablo.heading(sutun_id, text=baslik, anchor="w")
-        tablo.column(sutun_id, width=genislik, minwidth=genislik,
-                     stretch=True, anchor="w")
+        tablo.heading(sutun_id, text=f"  {baslik.upper()}", anchor="w")
+        tablo.column(sutun_id, width=genislik, minwidth=60, stretch=True, anchor="w")
 
-    dikey = ctk.CTkScrollbar(cerceve, command=tablo.yview)
-    yatay = ctk.CTkScrollbar(cerceve, orientation="horizontal",
-                             command=tablo.xview)
-    tablo.configure(yscrollcommand=dikey.set, xscrollcommand=yatay.set)
+    dikey = ctk.CTkScrollbar(cerceve, command=tablo.yview, width=12)
+    tablo.configure(yscrollcommand=dikey.set)
+    tablo.grid(row=0, column=0, sticky="nsew")
+    dikey.grid(row=0, column=1, sticky="ns", padx=(4, 0))
 
-    tablo.grid(row=0, column=0, sticky="nsew", padx=(6, 0), pady=(6, 0))
-    dikey.grid(row=0, column=1, sticky="ns", padx=2, pady=(6, 0))
-    yatay.grid(row=1, column=0, sticky="ew", padx=(6, 0), pady=2)
+    # Sütunlar verilen genişlikler oranında tablonun tamamına yayılır
+    toplam = sum(genislik for _, genislik in sutunlar)
+
+    def yay(olay):
+        for sutun_id, (_, genislik) in zip(idler, sutunlar):
+            tablo.column(sutun_id, width=max(60, olay.width * genislik // toplam))
+
+    tablo.bind("<Configure>", yay, add="+")
+
+    # Fare üzerindeki satırı hafifçe vurgula
+    durum = {"satir": None}
+
+    def isaretle(satir):
+        onceki = durum["satir"]
+        if onceki == satir:
+            return
+        if onceki and tablo.exists(onceki):
+            tablo.item(onceki, tags=[e for e in tablo.item(onceki, "tags") if e != "uzerinde"])
+        durum["satir"] = satir
+        if satir and satir not in tablo.selection():
+            tablo.item(satir, tags=[*tablo.item(satir, "tags"), "uzerinde"])
+
+    tablo.bind("<Motion>", lambda olay: isaretle(tablo.identify_row(olay.y)), add="+")
+    tablo.bind("<Leave>", lambda _: isaretle(None), add="+")
+    tablo.bind("<<TreeviewSelect>>", lambda _: isaretle(None), add="+")
+
+    _tablolar.append(tablo)
+    tablo_stili()
     return cerceve, tablo
 
 
-#Form satırları
+# Form satırları
 def _etiket(master, yazi):
-    ctk.CTkLabel(master, text=yazi, anchor="w").pack(fill="x", padx=8, pady=(8, 0))
+    ctk.CTkLabel(master, text=yazi, anchor="w", font=tema.yazi(12), text_color=tema.SOLUK,
+                 height=18).pack(fill="x", padx=4, pady=(10, 4))
 
 
 class Girdi(ctk.CTkEntry):
@@ -101,8 +235,12 @@ class Girdi(ctk.CTkEntry):
 
     def __init__(self, master, etiket, ipucu=""):
         _etiket(master, etiket)
-        super().__init__(master, placeholder_text=ipucu)
-        self.pack(fill="x", padx=8)
+        super().__init__(master, placeholder_text=ipucu, height=tema.GIRDI_YUKSEKLIK,
+                         font=tema.yazi(13))
+        self.pack(fill="x", padx=4)
+        # Odaktayken kenar vurgu rengini alsın
+        self.bind("<FocusIn>", lambda _: self.configure(border_color=tema.VURGU), add="+")
+        self.bind("<FocusOut>", lambda _: self.configure(border_color=tema.KENAR_GUCLU), add="+")
 
     def deger(self):
         return self.get().strip()
@@ -115,14 +253,25 @@ class Girdi(ctk.CTkEntry):
             self._activate_placeholder()     # ipucu yazısı geri gelsin
 
 
+def cerceveli_kutu(master, **ayarlar):
+    """Açılır kutuyu saran kenarlıklı çerçeve. Açılır kutunun kendi kenarı ok
+    bölmesinin altında kaldığı için kenar bu çerçeveden çizilir."""
+    return ctk.CTkFrame(master, fg_color=tema.KART, border_width=1,
+                        border_color=tema.KENAR_GUCLU, corner_radius=tema.KOSE, **ayarlar)
+
+
 class Secim(ctk.CTkComboBox):
     """Etiketli, sabit seçenekli combobox (dil, durum)."""
 
     def __init__(self, master, etiket, secenekler):
         _etiket(master, etiket)
-        super().__init__(master, values=list(secenekler), state="readonly")
+        kutu = cerceveli_kutu(master)
+        kutu.pack(fill="x", padx=4)
+        super().__init__(kutu, values=list(secenekler), state="readonly", border_width=0,
+                         height=tema.GIRDI_YUKSEKLIK - 6, corner_radius=6,
+                         font=tema.yazi(13), dropdown_font=tema.yazi(13))
         self.set("")
-        self.pack(fill="x", padx=8)
+        self.pack(fill="x", padx=(5, 6), pady=3)   # çerçevenin kenar ve köşelerine binmesin
 
     def deger(self):
         return self.get()
@@ -167,9 +316,10 @@ class KayitSecim(Secim):
         self.set("")
 
 
-#CRUD iskeleti
+# CRUD iskeleti
 class CrudEkrani(ctk.CTkFrame):
     BASLIK = ""
+    ACIKLAMA = ""                            # başlığın altındaki kısa tanım
     AD = ""
     SUTUNLAR = []
     PROJE_FILTRESI = False
@@ -187,59 +337,151 @@ class CrudEkrani(ctk.CTkFrame):
 
         self._ust_bolum()
         self._form_bolumu()
-        tablo_stili()
-        cerceve, self.tablo = tablo_olustur(self, self.SUTUNLAR)
-        cerceve.grid(row=1, column=1, sticky="nsew")
-        self.tablo.bind("<<TreeviewSelect>>", self._satir_secildi)
+        self._tablo_bolumu()
 
         self.secenekleri_yukle()
         self.yenile()
 
-    #Düzen
+    # Düzen
     def _ust_bolum(self):
         ust = ctk.CTkFrame(self, fg_color="transparent")
-        ust.grid(row=0, column=0, columnspan=2, sticky="ew", pady=(0, 12))
-        ctk.CTkLabel(ust, text=self.BASLIK,
-                     font=ctk.CTkFont(size=24, weight="bold")).pack(side="left")
+        ust.grid(row=0, column=0, columnspan=2, sticky="ew", pady=(0, 22))
+        ust.grid_columnconfigure(0, weight=1)
+        baslik, self.sayac = sayfa_basligi(ust, self.BASLIK, self.ACIKLAMA)
+        baslik.grid(row=0, column=0, sticky="w")
 
+        # Arama kutusu: ikon + kenarlıksız girdi, odakta vurgulu kenar
         self.arama = ctk.StringVar()
         self._arama_zamanlayici = None
-        arama_kutusu = ctk.CTkEntry(ust, textvariable=self.arama, width=220)
-        arama_kutusu.pack(side="right")
-        arama_kutusu.bind("<Return>", self._aramayi_calistir)   # Enter: hemen ara
-        ctk.CTkLabel(ust, text="Ara:").pack(side="right", padx=8)
-        self.arama.trace_add("write", lambda *_: self._aramayi_planla())
+        arama_kutu = ctk.CTkFrame(ust, fg_color=tema.KART, border_width=1,
+                                  border_color=tema.KENAR_GUCLU, corner_radius=tema.KOSE,
+                                  height=40, width=260)
+        arama_kutu.grid(row=0, column=2, sticky="e")
+        arama_kutu.grid_propagate(False)
+        arama_kutu.grid_columnconfigure(1, weight=1)
+        arama_kutu.grid_rowconfigure(0, weight=1)
+        ctk.CTkLabel(arama_kutu, text=tema.ikon("ara"), font=tema.ikon_yazisi(13),
+                     text_color=tema.SILIK, width=16).grid(row=0, column=0, padx=(14, 4))
+        arama_girdisi = ctk.CTkEntry(arama_kutu, textvariable=self.arama, border_width=0,
+                                     fg_color="transparent", height=32, font=tema.yazi(13),
+                                     placeholder_text="Ara…")
+        arama_girdisi.grid(row=0, column=1, sticky="ew", padx=(0, 10))
+        arama_girdisi.bind("<Return>", self._aramayi_calistir)   # Enter: hemen ara
+
+        # textvariable kullanan girdi ipucu yazısı göstermez; ipucu ayrı etiket
+        ipucu = ctk.CTkLabel(arama_kutu, text="Ara…", font=tema.yazi(13), text_color=tema.SILIK,
+                             fg_color=tema.KART, anchor="w", height=24, cursor="xterm")
+        ipucu.bind("<Button-1>", lambda _: arama_girdisi.focus_set())
+
+        odakta = {"evet": False}
+
+        def ipucu_guncelle():
+            if odakta["evet"] or self.arama.get():
+                ipucu.place_forget()
+            else:
+                ipucu.place(x=38, rely=0.5, anchor="w")
+
+        def odak(var):
+            odakta["evet"] = var
+            arama_kutu.configure(border_color=tema.VURGU if var else tema.KENAR_GUCLU)
+            ipucu_guncelle()
+
+        def yazildi(*_):
+            ipucu_guncelle()
+            self._aramayi_planla()
+
+        arama_girdisi.bind("<FocusIn>", lambda _: odak(True), add="+")
+        arama_girdisi.bind("<FocusOut>", lambda _: odak(False), add="+")
+        self.arama.trace_add("write", yazildi)
+        ipucu_guncelle()
 
         if self.PROJE_FILTRESI:
-            self.filtre = ctk.CTkComboBox(ust, width=220, state="readonly",
-                                          values=["Tümü"],
+            filtre_kutu = cerceveli_kutu(ust)
+            filtre_kutu.grid(row=0, column=1, sticky="e", padx=(0, 10))
+            self.filtre = ctk.CTkComboBox(filtre_kutu, width=220, height=34, state="readonly",
+                                          values=["Tümü"], font=tema.yazi(13), border_width=0,
+                                          corner_radius=6,
+                                          dropdown_font=tema.yazi(13),
                                           command=lambda _: self.yenile())
             self.filtre.set("Tümü")
-            self.filtre.pack(side="right", padx=(0, 16))
-            ctk.CTkLabel(ust, text="Proje:").pack(side="right", padx=8)
+            self.filtre.pack(padx=(5, 6), pady=3)
             self._filtre_idleri = {"Tümü": None}
 
     def _form_bolumu(self):
-        sol = ctk.CTkFrame(self)
-        sol.grid(row=1, column=0, sticky="ns", padx=(0, 12))
-        sol.grid_rowconfigure(0, weight=1)
+        sol = kart(self, width=300)
+        sol.grid(row=1, column=0, sticky="nsew", padx=(0, 20))
+        sol.grid_propagate(False)
+        sol.grid_columnconfigure(0, weight=1)
+        sol.grid_rowconfigure(2, weight=1)
 
-        form = ctk.CTkScrollableFrame(sol, width=250, fg_color="transparent")
-        form.grid(row=0, column=0, sticky="nsew", padx=4, pady=4)
+        ust = ctk.CTkFrame(sol, fg_color="transparent")
+        ust.grid(row=0, column=0, sticky="ew", padx=22, pady=(18, 12))
+        self.form_basligi = ctk.CTkLabel(ust, text="", font=tema.yazi(16, baslik=True),
+                                         anchor="w", height=24)
+        self.form_basligi.pack(fill="x")
+        self.form_aciklamasi = ctk.CTkLabel(ust, text="", font=tema.yazi(12),
+                                            text_color=tema.SOLUK, anchor="w", height=18)
+        self.form_aciklamasi.pack(fill="x")
+        ctk.CTkFrame(sol, height=1, corner_radius=0, fg_color=tema.KENAR
+                     ).grid(row=1, column=0, sticky="ew", padx=1)
+
+        form = ctk.CTkScrollableFrame(sol, fg_color="transparent",
+                                      scrollbar_button_color=tema.KENAR,
+                                      scrollbar_button_hover_color=tema.KENAR_GUCLU)
+        form.grid(row=2, column=0, sticky="nsew", padx=(14, 6), pady=(0, 4))
         self.form_olustur(form)
 
-        butonlar = ctk.CTkFrame(sol, fg_color="transparent")
-        butonlar.grid(row=1, column=0, sticky="ew", padx=8, pady=8)
-        butonlar.grid_columnconfigure((0, 1), weight=1)
-        tanimlar = [("Ekle", self.ekle, None), ("Güncelle", self.guncelle, None),
-                    ("Sil", self.sil, "#b23b3b"), ("Temizle", self.temizle, "gray40")]
-        for i, (yazi, komut, renk) in enumerate(tanimlar):
-            buton = ctk.CTkButton(butonlar, text=yazi, width=110, command=komut)
-            if renk:
-                buton.configure(fg_color=renk, hover_color="gray30")
-            buton.grid(row=i // 2, column=i % 2, padx=4, pady=4, sticky="ew")
+        self.form_hatasi = ctk.CTkLabel(sol, text="", font=tema.yazi(12), anchor="w",
+                                        justify="left", wraplength=242, corner_radius=8,
+                                        fg_color=tema.TEHLIKE_SOFT, text_color=tema.TEHLIKE)
 
-    #Alt sınıfların değiştirdiği metotlar
+        self.butonlar = ctk.CTkFrame(sol, fg_color="transparent")
+        self.butonlar.grid(row=4, column=0, sticky="ew", padx=22, pady=(10, 22))
+        self.butonlar.grid_columnconfigure((0, 1), weight=1, uniform="buton")
+        birincil = dict(height=40, font=tema.yazi(13, kalin=True))
+        self.b_ekle = ctk.CTkButton(self.butonlar, text="Ekle", command=self.ekle, **birincil)
+        self.b_temizle = hayalet_buton(self.butonlar, "Temizle", self.temizle)
+        self.b_guncelle = ctk.CTkButton(self.butonlar, text="Değişiklikleri kaydet",
+                                        command=self.guncelle, **birincil)
+        self.b_vazgec = hayalet_buton(self.butonlar, "Yeni kayıt", self.temizle)
+        self.b_sil = hayalet_buton(self.butonlar, "Sil", self.sil, tehlikeli=True)
+        self._mod_ayarla()
+
+    def _tablo_bolumu(self):
+        sag = kart(self)
+        sag.grid(row=1, column=1, sticky="nsew")
+        sag.grid_columnconfigure(0, weight=1)
+        sag.grid_rowconfigure(0, weight=1)
+        cerceve, self.tablo = tablo_olustur(sag, self.SUTUNLAR)
+        cerceve.grid(row=0, column=0, sticky="nsew", padx=(10, 8), pady=(8, 8))
+        self.tablo.bind("<<TreeviewSelect>>", self._satir_secildi, add="+")
+        self.bos_mesaj = ctk.CTkLabel(sag, text="", font=tema.yazi(13), text_color=tema.SILIK,
+                                      fg_color=tema.KART)
+
+    def _mod_ayarla(self):
+        """Formu 'yeni kayıt' veya 'düzenleme' moduna göre düzenler."""
+        for buton in (self.b_ekle, self.b_temizle, self.b_guncelle, self.b_vazgec, self.b_sil):
+            buton.grid_remove()
+        if self.secili_id is None:
+            self.form_basligi.configure(text="Yeni kayıt")
+            self.form_aciklamasi.configure(text="Bilgileri girip kaydı ekleyin.")
+            self.b_ekle.grid(row=0, column=0, columnspan=2, sticky="ew")
+            self.b_temizle.grid(row=1, column=0, columnspan=2, sticky="ew", pady=(8, 0))
+        else:
+            self.form_basligi.configure(text="Kaydı düzenle")
+            self.form_aciklamasi.configure(text="Değişiklikleri kaydedin veya kaydı silin.")
+            self.b_guncelle.grid(row=0, column=0, columnspan=2, sticky="ew")
+            self.b_vazgec.grid(row=1, column=0, sticky="ew", padx=(0, 4), pady=(8, 0))
+            self.b_sil.grid(row=1, column=1, sticky="ew", padx=(4, 0), pady=(8, 0))
+
+    def _hata_goster(self, mesaj):
+        if mesaj:
+            self.form_hatasi.configure(text=f"  {mesaj}  ")
+            self.form_hatasi.grid(row=3, column=0, sticky="ew", padx=22, pady=(8, 0), ipady=8)
+        else:
+            self.form_hatasi.grid_remove()
+
+    # Alt sınıfların değiştirdiği metotlar
     def form_olustur(self, form):
         raise NotImplementedError
 
@@ -252,7 +494,7 @@ class CrudEkrani(ctk.CTkFrame):
     def secenekleri_yukle(self):
         pass
 
-    #Servis çağrıları
+    # Servis çağrıları
     def secenek_al(self, metot_adi):
         """(id, ad) listesini servisten alır; hata olursa boş liste."""
         if self.servis is None:
@@ -278,7 +520,7 @@ class CrudEkrani(ctk.CTkFrame):
         self.secenekleri_yukle()
         self.yenile()
 
-    #Arama (yazma bitince tek sorgu)
+    # Arama (yazma bitince tek sorgu)
     def _aramayi_planla(self):
         self._aramayi_iptal_et()
         self._arama_zamanlayici = self.after(ARAMA_GECIKMESI, self._aramayi_calistir)
@@ -317,14 +559,26 @@ class CrudEkrani(ctk.CTkFrame):
         self.tablo.delete(*self.tablo.get_children())
         self.satirlar = {}
         secili, self.secili_id = self.secili_id, None
-        for satir in satirlar or []:
-            degerler = [metin(d) for d in self.tablo_degerleri(satir)]
+        satirlar = list(satirlar or [])
+        for satir in satirlar:
+            degerler = [_hucre(d) for d in self.tablo_degerleri(satir)]
             kimlik = self.tablo.insert("", "end", values=degerler)
             self.satirlar[kimlik] = satir
             if secili is not None and satir[0] == secili:
                 self.secili_id = secili
                 self.tablo.selection_set(kimlik)
                 self.tablo.see(kimlik)
+
+        aranan = self.arama.get().strip()
+        self.sayac.configure(text=f"{self.ACIKLAMA}  ·  {len(satirlar)} kayıt")
+        if satirlar:
+            self.bos_mesaj.place_forget()
+        else:
+            self.bos_mesaj.configure(text="Aramayla eşleşen kayıt yok." if aranan
+                                     else "Henüz kayıt yok. Soldaki formdan ekleyebilirsiniz.")
+            self.bos_mesaj.place(relx=0.5, rely=0.5, anchor="center")
+        if secili is not None and self.secili_id is None:
+            self._mod_ayarla()               # seçili kayıt listeden çıktı
 
     def _satir_secildi(self, _olay=None):
         secim = self.tablo.selection()
@@ -340,6 +594,8 @@ class CrudEkrani(ctk.CTkFrame):
         except Exception as hata:
             self.secili_id = None
             hata_goster(self, hata)
+        self._hata_goster(None)
+        self._mod_ayarla()
 
     def _islem(self, islem, argumanlar, basari_mesaji):
         """Ekle/güncelle/sil için ortak try/except ve sonrası."""
@@ -348,8 +604,11 @@ class CrudEkrani(ctk.CTkFrame):
             return
         try:
             getattr(self.servis, f"{self.AD}_{islem}")(*argumanlar)
+        except ValueError as hata:
+            self._hata_goster(str(hata))     # form silinmez, düzeltilebilir
+            return
         except Exception as hata:
-            hata_goster(self, hata)          # form silinmez, düzeltilebilir
+            hata_goster(self, hata)
             return
         bilgi(self, basari_mesaji)
         self.temizle()
@@ -363,13 +622,13 @@ class CrudEkrani(ctk.CTkFrame):
             uyari(self, "Güncellemek için tablodan bir kayıt seçin.")
             return
         degerler = [a.deger() for a in self.alanlar]
-        self._islem("guncelle", [self.secili_id, *degerler], "Kayıt güncellendi.")
+        self._islem("guncelle", [self.secili_id, *degerler], "Değişiklikler kaydedildi.")
 
     def sil(self):
         if self.secili_id is None:
             uyari(self, "Silmek için tablodan bir kayıt seçin.")
             return
-        if onay(self, "Seçili kayıt silinsin mi?"):
+        if onay(self, "Seçili kayıt kalıcı olarak silinecek. Bu işlem geri alınamaz."):
             self._islem("sil", [self.secili_id], "Kayıt silindi.")
 
     def temizle(self):
@@ -378,16 +637,18 @@ class CrudEkrani(ctk.CTkFrame):
         for alan in self.alanlar:
             alan.ayarla(None)
         self.tablo.selection_remove(*self.tablo.selection())
+        self._hata_goster(None)
+        self._mod_ayarla()
 
 
-#Önizleme
+# Önizleme
 def onizleme(ekran_sinifi, ornek_satirlar):
     """Bir ekranı servissiz, örnek satırlarla tek başına açar."""
-    ctk.set_appearance_mode("dark")
+    tema.uygula("dark")
     pencere = ctk.CTk()
     pencere.title("Önizleme")
-    pencere.geometry("1100x700")
+    pencere.geometry("1180x720")
     ekran = ekran_sinifi(pencere, None)
-    ekran.pack(fill="both", expand=True, padx=16, pady=16)
+    ekran.pack(fill="both", expand=True, padx=32, pady=28)
     ekran.satirlari_goster(ornek_satirlar)
     pencere.mainloop()

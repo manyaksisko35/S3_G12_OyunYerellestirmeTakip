@@ -1,10 +1,25 @@
 # Oyun Yerelleştirme Proje Takip Sistemi
 
+![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
+![CustomTkinter](https://img.shields.io/badge/Aray%C3%BCz-CustomTkinter-4F46E5)
+![MySQL](https://img.shields.io/badge/Veritaban%C4%B1-MySQL%20%2F%20MariaDB-4479A1?logo=mysql&logoColor=white)
+![Platform](https://img.shields.io/badge/Platform-Windows-0078D4?logo=windows&logoColor=white)
+
 Oyun stüdyolarından gelen yerelleştirme (çeviri) projelerini takip eden bir masaüstü uygulaması.
 Müşteriler, çevirmenler, projeler, çevirmenlere dağıtılan görevler ve projeye özel terim
 sözlükleri tek yerden yönetilir.
 
 Python, [CustomTkinter](https://github.com/TomSchimansky/CustomTkinter) ve MySQL ile yazılmıştır.
+
+![Genel bakış paneli (koyu tema)](docs/gorseller/dark-panel.png)
+
+## Ekran görüntüleri
+
+| Koyu tema | Açık tema |
+| --- | --- |
+| ![Görevler, koyu tema](docs/gorseller/dark-gorevler.png) | ![Görevler, açık tema](docs/gorseller/light-gorevler.png) |
+| ![Projeler, koyu tema](docs/gorseller/dark-projeler.png) | ![Panel, açık tema](docs/gorseller/light-panel.png) |
+| | ![Terim sözlüğü, açık tema](docs/gorseller/light-sozluk.png) |
 
 ## Özellikler
 
@@ -15,7 +30,10 @@ Python, [CustomTkinter](https://github.com/TomSchimansky/CustomTkinter) ve MySQL
 - **Çevirmenler ve Müşteriler:** İletişim bilgileri, dil çifti, deneyim
 - **Terim Sözlüğü:** Her proje için kaynak ve hedef terimler, notlar
 - Her ekranda arama, görev ve terimlerde proje filtresi
-- Açık / koyu tema
+- Açık / koyu tema; son seçilen tema `ayarlar.json` dosyasında saklanır ve uygulama bir
+  sonraki açılışta aynı temayla başlar
+- Kayıt eklenince, güncellenince veya silinince köşede kısa bildirim; doğrulama hataları formun
+  içinde gösterilir, silmeden önce onay sorulur
 
 ### Doğrulamalar ve kurallar
 
@@ -36,6 +54,8 @@ kısıtları da ikinci bir güvence sağlar.
 ├── kurulum.py            Veritabanını kurar (şema + örnek veriler)
 ├── requirements.txt
 ├── db_ayar.ornek.ini     Veritabanı bağlantı ayarları örneği
+├── ayarlar.json          Tema tercihi (ilk tema değişiminde oluşur, git'e eklenmez)
+├── docs/gorseller/       README ekran görüntüleri
 ├── sql/
 │   ├── sema.sql          Tablolar, ilişkiler, kısıtlar ve v_proje görünümü
 │   ├── ornek_veri.sql    Örnek kayıtlar
@@ -45,7 +65,7 @@ kısıtları da ikinci bir güvence sağlar.
     ├── dogrulama.py      Form alanlarının doğrulanması
     ├── veritabani.py     MySQL bağlantısı
     ├── servis.py         İş kuralları ve SQL sorguları
-    └── gui/              Arayüz ekranları
+    └── gui/              Arayüz ekranları (tema.py: renkler, yazı tipleri, ikonlar)
 ```
 
 ## Kurulum

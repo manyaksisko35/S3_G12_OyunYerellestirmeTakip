@@ -5,10 +5,10 @@ from uygulama.sabitler import DILLER, PROJE_DURUMLARI as DURUMLAR
 
 class ProjeEkrani(CrudEkrani):
     BASLIK = "Projeler"
+    ACIKLAMA = "Yerelleştirme projeleri"
     AD = "proje"
-    SUTUNLAR = [("Oyun Adı", 150), ("Müşteri", 130), ("Kaynak", 90), ("Hedef", 90),
-                ("Başlangıç", 95), ("Teslim", 95), ("Kelime", 80),
-                ("Durum", 110), ("İlerleme", 80)]
+    SUTUNLAR = [("Oyun Adı", 150), ("Müşteri", 125), ("Dil", 165), ("Teslim", 90),
+                ("Kelime", 70), ("Durum", 105), ("İlerleme", 75)]
 
     def form_olustur(self, form):
         oyun = Girdi(form, "Oyun Adı")
@@ -28,10 +28,10 @@ class ProjeEkrani(CrudEkrani):
         self.musteri.doldur(self.secenek_al("musteri_secenekleri"))
 
     def tablo_degerleri(self, satir):
-        (_, oyun, _, musteri, kaynak, hedef, baslangic, teslim,
+        (_, oyun, _, musteri, kaynak, hedef, _, teslim,
          kelime, durum, ilerleme) = satir
         yuzde = "" if ilerleme is None else f"%{ilerleme}"
-        return (oyun, musteri, kaynak, hedef, baslangic, teslim, kelime, durum, yuzde)
+        return (oyun, musteri, f"{kaynak} → {hedef}", teslim, kelime, durum, yuzde)
 
     def form_degerleri(self, satir):
         (_, oyun, musteri_id, _, kaynak, hedef, baslangic, teslim,

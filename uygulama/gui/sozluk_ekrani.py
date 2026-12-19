@@ -4,6 +4,7 @@ from uygulama.gui.ortak import CrudEkrani, Girdi, KayitSecim, onizleme
 
 class SozlukEkrani(CrudEkrani):
     BASLIK = "Terim Sözlüğü"
+    ACIKLAMA = "Projelere özel terimler"
     AD = "terim"
     SUTUNLAR = [("Proje", 150), ("Kaynak Terim", 160), ("Hedef Terim", 160),
                 ("Not", 260)]

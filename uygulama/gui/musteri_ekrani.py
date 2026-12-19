@@ -4,9 +4,13 @@ from uygulama.gui.ortak import CrudEkrani, Girdi, onizleme
 
 class MusteriEkrani(CrudEkrani):
     BASLIK = "Müşteriler"
+    ACIKLAMA = "Oyun stüdyoları ve yetkilileri"
     AD = "musteri"
-    SUTUNLAR = [("Firma Adı", 170), ("Yetkili Adı", 110), ("Yetkili Soyadı", 120),
-                ("E-posta", 180), ("Telefon", 120)]
+    SUTUNLAR = [("Firma", 165), ("Yetkili", 140), ("E-posta", 195), ("Telefon", 120)]
+
+    def tablo_degerleri(self, satir):
+        _, firma, ad, soyad, eposta, telefon = satir
+        return (firma, f"{ad} {soyad}", eposta, telefon)
 
     def form_olustur(self, form):
         self.alanlar = [

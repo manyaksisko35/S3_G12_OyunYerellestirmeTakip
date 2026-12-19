@@ -5,9 +5,10 @@ from uygulama.sabitler import GOREV_DURUMLARI as DURUMLAR
 
 class GorevEkrani(CrudEkrani):
     BASLIK = "Görevler"
+    ACIKLAMA = "Çevirmenlere dağıtılan işler"
     AD = "gorev"
-    SUTUNLAR = [("Proje", 140), ("Çevirmen", 130), ("Görev Başlığı", 200),
-                ("Kelime", 80), ("Teslim", 100), ("Durum", 100)]
+    SUTUNLAR = [("Proje", 150), ("Çevirmen", 125), ("Görev Başlığı", 200),
+                ("Kelime", 70), ("Teslim", 95), ("Durum", 105)]
     PROJE_FILTRESI = True
 
     def form_olustur(self, form):

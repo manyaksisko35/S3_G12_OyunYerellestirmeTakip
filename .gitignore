@@ -6,3 +6,6 @@ __pycache__/
 
 # Kişisel veritabanı ayarları (örnek: db_ayar.ornek.ini)
 db_ayar.ini
+
+# Kullanıcı tercihleri (tema)
+ayarlar.json
