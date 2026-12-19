@@ -1,8 +1,13 @@
+import time
 from tkinter import messagebox, ttk
 
 import customtkinter as ctk
 
 from sabitler import DILLER  # noqa: F401  (ekranlar buradan içe aktarır)
+
+ARAMA_GECIKMESI = 300        # ms: yazma bitince bu kadar bekleyip sorgu atılır
+HATA_TEKRAR_SURESI = 3       # sn: aynı sistem hatası bu süre içinde tekrar gösterilmez
+_son_hata = {"mesaj": None, "zaman": 0.0}
 
 
 #Mesajlar
@@ -19,8 +24,16 @@ def onay(pencere, mesaj):
 
 
 def hata_goster(pencere, hata):
-    baslik = "Doğrulama Hatası" if isinstance(hata, ValueError) else "Hata"
-    messagebox.showerror(baslik, str(hata) or type(hata).__name__, parent=pencere)
+    mesaj = str(hata) or type(hata).__name__
+    if isinstance(hata, ValueError):
+        messagebox.showerror("Doğrulama Hatası", mesaj, parent=pencere)
+        return
+    # Bağlantı kopukken bir ekran birkaç sorgu atar; aynı hata tek pencerede kalsın
+    simdi = time.monotonic()
+    if mesaj == _son_hata["mesaj"] and simdi - _son_hata["zaman"] < HATA_TEKRAR_SURESI:
+        return
+    messagebox.showerror("Hata", mesaj, parent=pencere)
+    _son_hata.update(mesaj=mesaj, zaman=time.monotonic())   # pencere kapanınca say
 
 
 #Yardımcılar
@@ -120,6 +133,17 @@ class Secim(ctk.CTkComboBox):
         self.set(metin(yeni))
 
 
+def ad_haritasi(kayitlar, baslangic=None):
+    """[(id, ad), ...] -> {görünen ad: id}; aynı adlar '(#id)' ile ayrılır."""
+    harita = dict(baslangic or {})
+    for kayit_id, ad in kayitlar:
+        ad = str(ad)
+        if ad in harita:
+            ad = f"{ad} (#{kayit_id})"
+        harita[ad] = kayit_id
+    return harita
+
+
 class KayitSecim(Secim):
     """(id, görünen_ad) listesiyle çalışan combobox; deger() id döndürür."""
 
@@ -128,14 +152,11 @@ class KayitSecim(Secim):
         self._idler = {}                     # görünen ad -> id
 
     def doldur(self, kayitlar):
-        self._idler = {}
-        for kayit_id, ad in kayitlar:
-            ad = str(ad)
-            if ad in self._idler:            # aynı adlı kayıtlar karışmasın
-                ad = f"{ad} (#{kayit_id})"
-            self._idler[ad] = kayit_id
+        """Listeyi yeniler; seçili kayıt hâlâ varsa seçili kalır."""
+        onceki = self.deger()
+        self._idler = ad_haritasi(kayitlar)
         self.configure(values=list(self._idler))
-        self.set("")
+        self.ayarla(onceki)
 
     def deger(self):
         return self._idler.get(self.get())
@@ -184,9 +205,12 @@ class CrudEkrani(ctk.CTkFrame):
                      font=ctk.CTkFont(size=24, weight="bold")).pack(side="left")
 
         self.arama = ctk.StringVar()
-        ctk.CTkEntry(ust, textvariable=self.arama, width=220).pack(side="right")
+        self._arama_zamanlayici = None
+        arama_kutusu = ctk.CTkEntry(ust, textvariable=self.arama, width=220)
+        arama_kutusu.pack(side="right")
+        arama_kutusu.bind("<Return>", self._aramayi_calistir)   # Enter: hemen ara
         ctk.CTkLabel(ust, text="Ara:").pack(side="right", padx=8)
-        self.arama.trace_add("write", lambda *_: self.yenile())
+        self.arama.trace_add("write", lambda *_: self._aramayi_planla())
 
         if self.PROJE_FILTRESI:
             self.filtre = ctk.CTkComboBox(ust, width=220, state="readonly",
@@ -242,12 +266,37 @@ class CrudEkrani(ctk.CTkFrame):
             return []
 
     def filtre_doldur(self, kayitlar):
-        for kayit_id, ad in kayitlar:
-            ad = str(ad)
-            if ad in self._filtre_idleri:
-                ad = f"{ad} (#{kayit_id})"
-            self._filtre_idleri[ad] = kayit_id
+        """Proje filtresini yeniler; seçili proje silinmişse 'Tümü'ne döner."""
+        onceki = self._filtre_idleri.get(self.filtre.get())
+        self._filtre_idleri = ad_haritasi(kayitlar, {"Tümü": None})
         self.filtre.configure(values=list(self._filtre_idleri))
+        secili_ad = next((ad for ad, kayit_id in self._filtre_idleri.items()
+                          if kayit_id == onceki), "Tümü")
+        self.filtre.set(secili_ad)
+
+    def goster(self):
+        """Ekrana geri dönüldüğünde: seçim listeleri ve tablo güncellenir.
+        Form ve arama kutusundaki yazılar korunur."""
+        self.secenekleri_yukle()
+        self.yenile()
+
+    #Arama (yazma bitince tek sorgu)
+    def _aramayi_planla(self):
+        self._aramayi_iptal_et()
+        self._arama_zamanlayici = self.after(ARAMA_GECIKMESI, self._aramayi_calistir)
+
+    def _aramayi_iptal_et(self):
+        if self._arama_zamanlayici is not None:
+            self.after_cancel(self._arama_zamanlayici)
+            self._arama_zamanlayici = None
+
+    def _aramayi_calistir(self, _olay=None):
+        self._aramayi_iptal_et()
+        self.yenile()
+
+    def destroy(self):
+        self._aramayi_iptal_et()             # kapanmış ekranda sorgu çalışmasın
+        super().destroy()
 
     def yenile(self):
         if self.servis is None:              # önizleme: veri yok
@@ -266,18 +315,25 @@ class CrudEkrani(ctk.CTkFrame):
             hata_goster(self, hata)
 
     def satirlari_goster(self, satirlar):
+        """Tabloyu doldurur; seçili kayıt yeni listede varsa seçili kalır."""
         self.tablo.delete(*self.tablo.get_children())
         self.satirlar = {}
-        self.secili_id = None
+        secili, self.secili_id = self.secili_id, None
         for satir in satirlar or []:
             degerler = [metin(d) for d in self.tablo_degerleri(satir)]
             kimlik = self.tablo.insert("", "end", values=degerler)
             self.satirlar[kimlik] = satir
+            if secili is not None and satir[0] == secili:
+                self.secili_id = secili
+                self.tablo.selection_set(kimlik)
+                self.tablo.see(kimlik)
 
     def _satir_secildi(self, _olay=None):
         secim = self.tablo.selection()
         if not secim or secim[0] not in self.satirlar:
             return
+        if self.satirlar[secim[0]][0] == self.secili_id:
+            return                           # zaten formda; yazılanların üstüne yazma
         try:
             satir = self.satirlar[secim[0]]
             for alan, deger in zip(self.alanlar, self.form_degerleri(satir)):

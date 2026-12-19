@@ -48,6 +48,10 @@ class PanelEkrani(ctk.CTkFrame):
 
         self.yenile()
 
+    def goster(self):
+        """Ekrana geri dönüldüğünde özet yeniden hesaplanır."""
+        self.yenile()
+
     def yenile(self):
         if self.servis is None:              # önizleme: veri yok
             return

@@ -26,6 +26,7 @@ class AnaPencere(ctk.CTk):
         super().__init__()
         self.servis = servis
         self.ekran = None
+        self.ekranlar = {}                   # ad -> kurulmuş ekran
 
         self.title("Oyun Yerelleştirme Proje Takip Sistemi")
         self.geometry("1200x720")
@@ -62,15 +63,19 @@ class AnaPencere(ctk.CTk):
         self.tema.grid(row=len(EKRANLAR) + 2, column=0, padx=16, pady=20, sticky="w")
 
     def ekran_ac(self, ad):
-        # Her açılışta yeniden kurulur; combobox listeleri güncel kalır
-        if self.ekran is not None:
-            self.ekran.destroy()
-            self.ekran = None
+        """Ekranlar ilk açılışta bir kez kurulur, sonra saklanır. Geri
+        dönüldüğünde yeniden çizilmez; yalnızca verileri yenilenir (goster)."""
         for isim, buton in self.butonlar.items():
             aktif = isim == ad
             buton.configure(fg_color=("#3b8ed0", "#1f6aa5") if aktif else "transparent",
                             text_color="white" if aktif else ("gray10", "gray90"))
-        self.ekran = EKRANLAR[ad](self, self.servis)
+        if self.ekran is not None:
+            self.ekran.grid_remove()
+        if ad in self.ekranlar:
+            self.ekran = self.ekranlar[ad]
+            self.ekran.goster()
+        else:
+            self.ekran = self.ekranlar[ad] = EKRANLAR[ad](self, self.servis)
         self.ekran.grid(row=0, column=1, sticky="nsew", padx=16, pady=16)
 
     def _tema_degistir(self):
