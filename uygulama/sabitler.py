@@ -6,3 +6,7 @@ DILLER = ["Türkçe", "İngilizce", "Almanca", "Fransızca",
 PROJE_DURUMLARI = ["Beklemede", "Devam Ediyor", "Tamamlandı", "İptal"]
 
 GOREV_DURUMLARI = ["Atandı", "Çeviride", "Kontrolde", "Tamamlandı"]
+
+TAMAMLANDI = "Tamamlandı"
+IPTAL = "İptal"
+DEVAM_EDIYOR = "Devam Ediyor"

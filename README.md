@@ -62,11 +62,47 @@ kısıtları da ikinci bir güvence sağlar.
 │   └── ornek_sorgular.sql  Rapor sorguları
 └── uygulama/
     ├── sabitler.py       Dil ve durum listeleri
-    ├── dogrulama.py      Form alanlarının doğrulanması
-    ├── veritabani.py     MySQL bağlantısı
-    ├── servis.py         İş kuralları ve SQL sorguları
+    ├── modeller.py       Model sınıfları (Kayit, Kisi, Cevirmen, Yetkili, Musteri, Proje, Gorev, Terim)
+    ├── dogrulama.py      Alan kontrol fonksiyonları (e-posta, telefon, tarih...)
+    ├── veritabani.py     VeriTabani sınıfı: MySQL bağlantısı ve bütün SQL sorguları
+    ├── servis.py         Servis sınıfı: iş kuralları (SQL içermez)
     └── gui/              Arayüz ekranları (tema.py: renkler, yazı tipleri, ikonlar)
 ```
+
+## Sınıf yapısı
+
+Uygulama üç katmandan oluşur. Arayüz yalnızca `Servis` sınıfını çağırır, `Servis` iş
+kurallarını kontrol edip `VeriTabani` sınıfını çağırır. SQL yalnızca `VeriTabani` içindedir
+ve bütün sorgular parametrelidir.
+
+```
+Arayüz (uygulama/gui)  →  Servis (servis.py)  →  VeriTabani (veritabani.py)  →  MySQL
+                               │
+                               └── model sınıfları (modeller.py)
+```
+
+Model sınıfları (`modeller.py`):
+
+```
+Kayit                ortak ebeveyn: id (@property, salt okunur), dogrula(), degerler()
+├── Kisi             ad, soyad, e-posta, telefon; tam_ad (@property)
+│   ├── Cevirmen     + kaynak/hedef dil, deneyim; dil_cifti (@property)
+│   └── Yetkili      müşteri firmanın iletişim kişisi
+├── Musteri          firma adı + bir Yetkili nesnesi
+├── Proje            dil_cifti, tamamlandi_mi (@property)
+├── Gorev            tamamlandi_mi (@property)
+└── Terim
+```
+
+- Her sınıf kendi alanlarını `_kontrol_et()` metodunda kontrol eder. Alt sınıflar önce
+  `super()._kontrol_et()` ile ebeveynin alanlarını kontrol ettirir, sonra kendi alanlarını
+  ekler (ör. `Cevirmen` → `Kisi`).
+- `dogrula()` hata yoksa `None`, varsa kullanıcıya gösterilecek mesajı döndürür; `Servis`
+  bu mesajla işlemi durdurur.
+- `degerler()` kaydın veritabanına yazılacak değerlerini verir; `VeriTabani.kaydet()` yeni
+  kayıtta `INSERT`, var olan kayıtta `UPDATE` çalıştırır.
+- Birden fazla kaydı ilgilendiren kurallar (tekrar eden kayıt, dil çifti uyumu, kelime
+  toplamı, proje tarihleri) `Servis` sınıfındadır.
 
 ## Kurulum
 
@@ -125,3 +161,15 @@ Bir ekranı veritabanı olmadan, örnek verilerle tek başına açmak için (pro
 ```bash
 python -m uygulama.gui.proje_ekrani
 ```
+
+## Yapay Zekâ Kullanım Beyanı
+
+Bu projede Claude (Anthropic) kullanılmıştır:
+
+| Bölüm | Dosyalar | Yapay zekâ kullanımı |
+| --- | --- | --- |
+| Arayüz | `uygulama/gui/` | Görsel tasarım (tema, renkler, menü, kartlar, bildirimler), arama gecikmesi ve ekran önbelleği Claude ile yazıldı. |
+| İş mantığı (OOP) | `uygulama/modeller.py`, `uygulama/servis.py`, `uygulama/dogrulama.py` | Tasarım kararları grup tarafından verildi (kalıtım ağacı `Kayit → Kisi → Cevirmen / Yetkili`, doğrulamanın `dogrula()` metodunda hata mesajı döndürmesi, SQL'in tek bir `VeriTabani` sınıfında toplanması, modellerin ekleme ve güncellemede kullanılması). Kod Claude tarafından yazıldı. |
+| Veritabanı | `uygulama/veritabani.py`, `sql/` | MySQL'e geçiş, şema, örnek veriler, rapor sorguları ve `VeriTabani` sınıfı Claude ile yazıldı. |
+| Dokümantasyon | `README.md`, `docs/` | README ve ekran görüntüleri Claude ile hazırlandı. |
+

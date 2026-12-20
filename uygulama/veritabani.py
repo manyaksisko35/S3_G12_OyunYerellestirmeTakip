@@ -1,4 +1,4 @@
-"""MySQL bağlantı katmanı.
+"""MySQL bağlantısı ve uygulamanın bütün SQL sorguları (VeriTabani sınıfı).
 
 Bağlantı bilgileri proje kökündeki db_ayar.ini dosyasından okunur (örnek için
 db_ayar.ornek.ini). Dosya yoksa XAMPP varsayılanları kullanılır:
@@ -107,11 +107,48 @@ def baglanti_ac(ayarlar=None, veritabani_ile=True):
         raise baglanti_hatasi(hata, ayarlar) from hata
 
 
-class MysqlVeritabani:
+def _tarih_sql(sutun):
+    """Tarihi aramada GG.AA.YYYY metni olarak kullanır. DATE_FORMAT yerine
+    bu yazım seçildi: sorguda % işareti olmasın (sürücü sürümleri %%
+    işaretini farklı işliyor)."""
+    return (f"CONCAT(LPAD(DAY({sutun}), 2, '0'), '.', "
+            f"LPAD(MONTH({sutun}), 2, '0'), '.', YEAR({sutun}))")
+
+
+def _like(aranan):
+    """LIKE için %...% kalıbı; kullanıcının yazdığı % ve _ işaretleri kaçırılır."""
+    temiz = aranan.strip().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    return f"%{temiz}%"
+
+
+class VeriTabani:
+    """Uygulamanın bütün SQL işlemleri bu sınıftadır.
+
+    Sorgular her zaman parametrelidir (%s); kullanıcıdan gelen değer SQL
+    metnine eklenmez. SQL'e giren tablo ve sütun adları yalnızca aşağıdaki
+    sabit sözlükten gelir.
+    """
+
+    # Tablo -> (birincil anahtar, yazılabilir sütunlar). Sütun sırası,
+    # model sınıflarının degerler() metodunun döndürdüğü sırayla aynıdır.
+    TABLOLAR = {
+        "musteri": ("musteri_id", ("firma_adi", "yetkili_ad", "yetkili_soyad", "eposta",
+                                   "telefon")),
+        "cevirmen": ("cevirmen_id", ("ad", "soyad", "eposta", "telefon", "kaynak_dil",
+                                     "hedef_dil", "deneyim_yili")),
+        "proje": ("proje_id", ("oyun_adi", "musteri_id", "kaynak_dil", "hedef_dil",
+                               "baslangic_tarihi", "teslim_tarihi", "toplam_kelime",
+                               "durum")),
+        "gorev": ("gorev_id", ("proje_id", "cevirmen_id", "baslik", "kelime_sayisi",
+                               "teslim_tarihi", "durum")),
+        "terim": ("terim_id", ("proje_id", "kaynak_terim", "hedef_terim", "aciklama")),
+    }
+
     def __init__(self, ayarlar=None):
         self.ayarlar = ayarlar or ayarlari_oku()
         self.baglanti = baglanti_ac(self.ayarlar)
 
+    # Temel sorgu metotları
     def _hazirla(self):
         """Bağlantı koptuysa (sunucu yeniden başladı vb.) yeniden bağlanır."""
         try:
@@ -159,6 +196,171 @@ class MysqlVeritabani:
             self.baglanti.close()
         except mysql.connector.Error:
             pass
+
+    # Bütün tablolar için ortak işlemler
+    def kaydet(self, kayit):
+        """Model nesnesini yazar: yeni kayıtsa INSERT, değilse UPDATE.
+        Yeni kaydın id'sini (güncellemede kaydın kendi id'sini) döndürür."""
+        anahtar, sutunlar = self.TABLOLAR[kayit.TABLO]
+        if kayit.yeni_mi:
+            yer_tutucular = ", ".join(["%s"] * len(sutunlar))
+            return self.calistir(
+                f"INSERT INTO {kayit.TABLO} ({', '.join(sutunlar)}) "
+                f"VALUES ({yer_tutucular})", kayit.degerler())
+        atamalar = ", ".join(f"{sutun} = %s" for sutun in sutunlar)
+        self.calistir(f"UPDATE {kayit.TABLO} SET {atamalar} WHERE {anahtar} = %s",
+                      (*kayit.degerler(), kayit.id))
+        return kayit.id
+
+    def getir(self, tablo, kayit_id):
+        """Kaydı sözlük olarak döndürür; yoksa None."""
+        anahtar = self.TABLOLAR[tablo][0]
+        return self.tek(f"SELECT * FROM {tablo} WHERE {anahtar} = %s", (kayit_id,))
+
+    def sil(self, tablo, kayit_id):
+        anahtar = self.TABLOLAR[tablo][0]
+        self.calistir(f"DELETE FROM {tablo} WHERE {anahtar} = %s", (kayit_id,))
+
+    def baska_kayit_var_mi(self, tablo, kosullar, haric_id=None):
+        """kosullar ({sütun: değer}) ile eşleşen, haric_id dışında bir kayıt var mı?
+        Tekrar eden kayıt kontrolünde kullanılır."""
+        anahtar, sutunlar = self.TABLOLAR[tablo]
+        if any(sutun not in sutunlar for sutun in kosullar):
+            raise KeyError(f"{tablo} tablosunda olmayan sütun: {list(kosullar)}")
+        sart = " AND ".join(f"{sutun} = %s" for sutun in kosullar)
+        sql = f"SELECT 1 FROM {tablo} WHERE ({sart}) AND {anahtar} <> %s LIMIT 1"
+        return bool(self.sorgu(sql, (*kosullar.values(), haric_id or 0)))
+
+    def bagli_kayit_sayisi(self, tablo, sutun, kayit_id):
+        """tablo içinde sutun = kayit_id olan satır sayısı (silme kontrolü için)."""
+        if sutun not in self.TABLOLAR[tablo][1]:
+            raise KeyError(f"{tablo} tablosunda olmayan sütun: {sutun}")
+        return int(self.deger(f"SELECT COUNT(*) FROM {tablo} WHERE {sutun} = %s",
+                              (kayit_id,)) or 0)
+
+    def _listele(self, secim, arama_ifadesi, sira, aranan=None, kosullar=(),
+                 parametreler=()):
+        """SELECT + isteğe bağlı arama (LIKE) ve filtre koşullarıyla listeler."""
+        kosullar, parametreler = list(kosullar), list(parametreler)
+        if aranan and aranan.strip():
+            kosullar.append(f"{arama_ifadesi} LIKE %s")
+            parametreler.append(_like(aranan))
+        sql = secim
+        if kosullar:
+            sql += " WHERE " + " AND ".join(kosullar)
+        return self.sorgu(f"{sql} ORDER BY {sira}", parametreler)
+
+    # Listeler (arayüzdeki tablolar)
+    def musteri_listele(self, aranan=None):
+        return self._listele(
+            "SELECT musteri_id, firma_adi, yetkili_ad, yetkili_soyad, eposta, telefon "
+            "FROM musteri",
+            "CONCAT_WS(' ', firma_adi, yetkili_ad, yetkili_soyad, eposta, telefon)",
+            "musteri_id", aranan)
+
+    def cevirmen_listele(self, aranan=None):
+        return self._listele(
+            "SELECT cevirmen_id, ad, soyad, eposta, telefon, kaynak_dil, hedef_dil, "
+            "deneyim_yili FROM cevirmen",
+            "CONCAT_WS(' ', ad, soyad, eposta, telefon, kaynak_dil, hedef_dil, "
+            "deneyim_yili)",
+            "cevirmen_id", aranan)
+
+    def proje_listele(self, aranan=None):
+        return self._listele(
+            "SELECT proje_id, oyun_adi, musteri_id, firma_adi, kaynak_dil, hedef_dil, "
+            "baslangic_tarihi, teslim_tarihi, toplam_kelime, durum, ilerleme FROM v_proje",
+            f"CONCAT_WS(' ', oyun_adi, firma_adi, kaynak_dil, hedef_dil, "
+            f"{_tarih_sql('baslangic_tarihi')}, {_tarih_sql('teslim_tarihi')}, "
+            f"toplam_kelime, durum)",
+            "proje_id", aranan)
+
+    def gorev_listele(self, aranan=None, proje_id=None):
+        kosullar, parametreler = [], []
+        if proje_id is not None:
+            kosullar.append("g.proje_id = %s")
+            parametreler.append(proje_id)
+        return self._listele(
+            "SELECT g.gorev_id, g.proje_id, p.oyun_adi, g.cevirmen_id, "
+            "CONCAT(c.ad, ' ', c.soyad), g.baslik, g.kelime_sayisi, g.teslim_tarihi, "
+            "g.durum FROM gorev g "
+            "JOIN proje p ON p.proje_id = g.proje_id "
+            "JOIN cevirmen c ON c.cevirmen_id = g.cevirmen_id",
+            f"CONCAT_WS(' ', p.oyun_adi, c.ad, c.soyad, g.baslik, g.kelime_sayisi, "
+            f"{_tarih_sql('g.teslim_tarihi')}, g.durum)",
+            "g.teslim_tarihi, g.gorev_id", aranan, kosullar, parametreler)
+
+    def terim_listele(self, aranan=None, proje_id=None):
+        kosullar, parametreler = [], []
+        if proje_id is not None:
+            kosullar.append("t.proje_id = %s")
+            parametreler.append(proje_id)
+        return self._listele(
+            "SELECT t.terim_id, t.proje_id, p.oyun_adi, t.kaynak_terim, t.hedef_terim, "
+            "COALESCE(t.aciklama, '') FROM terim t JOIN proje p ON p.proje_id = t.proje_id",
+            "CONCAT_WS(' ', p.oyun_adi, t.kaynak_terim, t.hedef_terim, t.aciklama)",
+            "p.oyun_adi, t.kaynak_terim", aranan, kosullar, parametreler)
+
+    # Açılır listeler için (id, görünen ad)
+    def musteri_secenekleri(self):
+        return self.sorgu("SELECT musteri_id, firma_adi FROM musteri ORDER BY firma_adi")
+
+    def cevirmen_secenekleri(self):
+        return self.sorgu(
+            "SELECT cevirmen_id, CONCAT(ad, ' ', soyad, ' (', kaynak_dil, ' → ', "
+            "hedef_dil, ')') FROM cevirmen ORDER BY ad, soyad")
+
+    def proje_secenekleri(self):
+        return self.sorgu(
+            "SELECT proje_id, CONCAT(oyun_adi, ' (', hedef_dil, ')') FROM proje "
+            "ORDER BY oyun_adi, hedef_dil")
+
+    # İş kurallarının ihtiyaç duyduğu sorgular
+    def uyumsuz_gorev_projesi(self, cevirmen_id, kaynak_dil, hedef_dil):
+        """Çevirmenin, dil çifti verilenden farklı olan bir projedeki görevi
+        (proje adı ve dilleri); yoksa None."""
+        return self.tek(
+            "SELECT p.oyun_adi, p.kaynak_dil, p.hedef_dil FROM gorev g "
+            "JOIN proje p ON p.proje_id = g.proje_id "
+            "WHERE g.cevirmen_id = %s AND (p.kaynak_dil <> %s OR p.hedef_dil <> %s) LIMIT 1",
+            (cevirmen_id, kaynak_dil, hedef_dil))
+
+    def proje_gorev_ozeti(self, proje_id, baslangic, teslim, tamamlandi):
+        """Projenin görevleri: adet, toplam kelime, tamamlanmamış adet ve
+        teslim tarihi [baslangic, teslim] dışında kalan adet."""
+        ozet = self.tek(
+            "SELECT COUNT(*) AS adet, COALESCE(SUM(kelime_sayisi), 0) AS kelime, "
+            "COALESCE(SUM(durum <> %s), 0) AS acik, "
+            "COALESCE(SUM(teslim_tarihi NOT BETWEEN %s AND %s), 0) AS disarida "
+            "FROM gorev WHERE proje_id = %s",
+            (tamamlandi, baslangic, teslim, proje_id))
+        return {ad: int(deger) for ad, deger in ozet.items()}
+
+    def dagitilan_kelime(self, proje_id, haric_gorev_id=None):
+        """Projenin görevlerine dağıtılmış kelime toplamı (bir görev hariç)."""
+        return int(self.deger(
+            "SELECT COALESCE(SUM(kelime_sayisi), 0) FROM gorev "
+            "WHERE proje_id = %s AND gorev_id <> %s", (proje_id, haric_gorev_id or 0)) or 0)
+
+    def panel_ozeti(self, devam_ediyor, tamamlandi):
+        """(toplam proje, devam eden proje, aktif çevirmen, bekleyen görev)"""
+        satir = self.sorgu(
+            "SELECT (SELECT COUNT(*) FROM proje), "
+            "(SELECT COUNT(*) FROM proje WHERE durum = %s), "
+            "(SELECT COUNT(DISTINCT cevirmen_id) FROM gorev WHERE durum <> %s), "
+            "(SELECT COUNT(*) FROM gorev WHERE durum <> %s)",
+            (devam_ediyor, tamamlandi, tamamlandi))[0]
+        return tuple(int(x) for x in satir)
+
+    def yaklasan_gorevler(self, son_tarih, tamamlandi):
+        """Tamamlanmamış ve teslim tarihi son_tarih'e kadar olan görevler."""
+        return self.sorgu(
+            "SELECT g.baslik, p.oyun_adi, CONCAT(c.ad, ' ', c.soyad), g.teslim_tarihi, "
+            "g.durum FROM gorev g "
+            "JOIN proje p ON p.proje_id = g.proje_id "
+            "JOIN cevirmen c ON c.cevirmen_id = g.cevirmen_id "
+            "WHERE g.durum <> %s AND g.teslim_tarihi <= %s "
+            "ORDER BY g.teslim_tarihi, g.gorev_id", (tamamlandi, son_tarih))
 
 
 def sql_dosyasini_calistir(baglanti, yol):
