@@ -1,4 +1,6 @@
 """Ana pencere: sol menü + içerik alanı."""
+from tkinter import TclError
+
 import customtkinter as ctk
 
 from uygulama.gui import tema
@@ -79,6 +81,16 @@ class AnaPencere(ctk.CTk):
         ctk.CTkFrame(self, width=1, corner_radius=0, fg_color=tema.KENAR
                      ).grid(row=0, column=1, sticky="ns")
         self.ekran_ac("Panel")
+        self.after(0, self._buyut)
+
+    def _buyut(self):
+        try:
+            self.state("zoomed")
+        except TclError:
+            try:
+                self.attributes("-zoomed", True)
+            except TclError:
+                pass
 
     def _menu_olustur(self):
         menu = ctk.CTkFrame(self, width=236, corner_radius=0, fg_color=tema.MENU)

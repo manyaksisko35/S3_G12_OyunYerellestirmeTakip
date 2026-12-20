@@ -1,6 +1,6 @@
 """Ekranların ortak parçaları: mesajlar, tablo, form alanları, CRUD iskeleti."""
 import time
-from tkinter import TclError, messagebox, ttk
+from tkinter import TclError, font as tkfont, messagebox, ttk
 
 import customtkinter as ctk
 
@@ -176,31 +176,93 @@ def _hucre(deger):
     return f"  {metin(deger)}"
 
 
+class Tablo(ttk.Treeview):
+    BOSLUK = 26
+    EN_DAR = 60
+    EN_GENIS = 420
+
+    def __init__(self, master, sutunlar, **ayarlar):
+        self.idler = [f"s{i}" for i in range(len(sutunlar))]
+        super().__init__(master, columns=self.idler, **ayarlar)
+        self.sutunlar = sutunlar
+        self.yatay = None
+        self._planli = None
+        for sutun_id, (baslik, genislik) in zip(self.idler, sutunlar):
+            self.heading(sutun_id, text=f"  {baslik.upper()}", anchor="w")
+            self.column(sutun_id, width=genislik, minwidth=self.EN_DAR, stretch=False,
+                        anchor="w")
+        self.bind("<Configure>", lambda _: self.sigdir_planla(), add="+")
+
+    def insert(self, *args, **kwargs):
+        kimlik = super().insert(*args, **kwargs)
+        self.sigdir_planla()
+        return kimlik
+
+    def delete(self, *items):
+        super().delete(*items)
+        self.sigdir_planla()
+
+    def sigdir_planla(self):
+        if self._planli is None:
+            self._planli = self.after_idle(self.sigdir)
+
+    def _yazi_tipleri(self):
+        stil = ttk.Style()
+        return (tkfont.Font(font=stil.lookup("Treeview", "font") or "TkDefaultFont"),
+                tkfont.Font(font=stil.lookup("Treeview.Heading", "font") or "TkHeadingFont"))
+
+    def _gereken_genislikler(self):
+        hucre, baslik = self._yazi_tipleri()
+        gerekenler = [baslik.measure(self.heading(i, "text")) for i in self.idler]
+        for satir in self.get_children():
+            for sira, deger in enumerate(self.item(satir, "values")):
+                if sira < len(gerekenler):
+                    gerekenler[sira] = max(gerekenler[sira], hucre.measure(str(deger)))
+        return [min(self.EN_GENIS, max(self.EN_DAR, g + self.BOSLUK)) for g in gerekenler]
+
+    def sigdir(self):
+        self._planli = None
+        try:
+            alan = self.winfo_width()
+        except TclError:
+            return
+        if alan <= 1:
+            return
+        gerekenler = self._gereken_genislikler()
+        toplam = sum(gerekenler)
+        if toplam <= alan:
+            agirliklar = [genislik for _, genislik in self.sutunlar]
+            artan = alan - toplam
+            genislikler = [g + artan * a // sum(agirliklar)
+                           for g, a in zip(gerekenler, agirliklar)]
+            genislikler[-1] += alan - sum(genislikler)
+        else:
+            genislikler = gerekenler
+        for sutun_id, genislik in zip(self.idler, genislikler):
+            self.column(sutun_id, width=genislik)
+        if self.yatay is not None:
+            if toplam > alan:
+                self.yatay.grid()
+            else:
+                self.yatay.grid_remove()
+                self.xview_moveto(0)
+
+
 def tablo_olustur(master, sutunlar):
     """sutunlar: [(başlık, genişlik), ...] -> (çerçeve, treeview)"""
     cerceve = ctk.CTkFrame(master, fg_color="transparent")
     cerceve.grid_columnconfigure(0, weight=1)
     cerceve.grid_rowconfigure(0, weight=1)
 
-    idler = [f"s{i}" for i in range(len(sutunlar))]
-    tablo = ttk.Treeview(cerceve, columns=idler, show="headings", selectmode="browse")
-    for sutun_id, (baslik, genislik) in zip(idler, sutunlar):
-        tablo.heading(sutun_id, text=f"  {baslik.upper()}", anchor="w")
-        tablo.column(sutun_id, width=genislik, minwidth=60, stretch=True, anchor="w")
-
+    tablo = Tablo(cerceve, sutunlar, show="headings", selectmode="browse")
     dikey = ctk.CTkScrollbar(cerceve, command=tablo.yview, width=12)
-    tablo.configure(yscrollcommand=dikey.set)
+    yatay = ctk.CTkScrollbar(cerceve, command=tablo.xview, height=12, orientation="horizontal")
+    tablo.configure(yscrollcommand=dikey.set, xscrollcommand=yatay.set)
     tablo.grid(row=0, column=0, sticky="nsew")
     dikey.grid(row=0, column=1, sticky="ns", padx=(4, 0))
-
-    # Sütunlar verilen genişlikler oranında tablonun tamamına yayılır
-    toplam = sum(genislik for _, genislik in sutunlar)
-
-    def yay(olay):
-        for sutun_id, (_, genislik) in zip(idler, sutunlar):
-            tablo.column(sutun_id, width=max(60, olay.width * genislik // toplam))
-
-    tablo.bind("<Configure>", yay, add="+")
+    yatay.grid(row=1, column=0, sticky="ew", pady=(4, 0))
+    yatay.grid_remove()
+    tablo.yatay = yatay
 
     # Fare üzerindeki satırı hafifçe vurgula
     durum = {"satir": None}
@@ -218,6 +280,8 @@ def tablo_olustur(master, sutunlar):
     tablo.bind("<Motion>", lambda olay: isaretle(tablo.identify_row(olay.y)), add="+")
     tablo.bind("<Leave>", lambda _: isaretle(None), add="+")
     tablo.bind("<<TreeviewSelect>>", lambda _: isaretle(None), add="+")
+    tablo.bind("<Shift-MouseWheel>",
+               lambda olay: tablo.xview_scroll(-1 if olay.delta > 0 else 1, "units"), add="+")
 
     _tablolar.append(tablo)
     tablo_stili()
