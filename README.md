@@ -53,23 +53,28 @@ kısıtları da ikinci bir güvence sağlar.
 ## Klasör yapısı
 
 ```
-├── main.py               Uygulamayı başlatır
-├── kurulum.py            Veritabanını kurar (şema + örnek veriler)
-├── requirements.txt
-├── db_ayar.ornek.ini     Veritabanı bağlantı ayarları örneği
-├── ayarlar.json          Tema tercihi (ilk tema değişiminde oluşur, git'e eklenmez)
-├── docs/gorseller/       README ekran görüntüleri
-├── sql/
-│   ├── sema.sql          Tablolar, ilişkiler, kısıtlar ve v_proje görünümü
-│   ├── ornek_veri.sql    Örnek kayıtlar
-│   └── ornek_sorgular.sql  Rapor sorguları
-└── uygulama/
-    ├── sabitler.py       Dil ve durum listeleri
-    ├── modeller.py       Model sınıfları (Kayit, Kisi, Cevirmen, Yetkili, Musteri, Proje, Gorev, Terim)
-    ├── dogrulama.py      Alan kontrol fonksiyonları (e-posta, telefon, tarih...)
-    ├── veritabani.py     VeriTabani sınıfı: MySQL bağlantısı ve bütün SQL sorguları
-    ├── servis.py         Servis sınıfı: iş kuralları (SQL içermez)
-    └── gui/              Arayüz ekranları (tema.py: renkler, yazı tipleri, ikonlar)
+├── README.md
+├── docs/gorseller/           README ekran görüntüleri
+└── kod/
+    ├── main.py               Uygulamayı başlatır
+    ├── kurulum.py            Veritabanını kurar (şema + örnek veriler)
+    ├── requirements.txt
+    ├── db_ayar.ornek.ini     Veritabanı bağlantı ayarları örneği
+    ├── ayarlar.json          Tema tercihi (ilk tema değişiminde oluşur, git'e eklenmez)
+    ├── sql/
+    │   ├── sema.sql          Tablolar, ilişkiler, kısıtlar ve v_proje görünümü
+    │   ├── ornek_veri.sql    Örnek kayıtlar
+    │   ├── ornek_sorgular.sql  Rapor sorguları
+    │   └── cevirmen_ucret.sql  Var olan veritabanına kelime ücreti sütununu ekler
+    └── uygulama/
+        ├── sabitler.py       Dil ve durum listeleri
+        ├── modeller.py       Model sınıfları (Kayit, Kisi, Cevirmen, Yetkili, Musteri, Proje, Gorev, Terim)
+        ├── dogrulama.py      Alan kontrol fonksiyonları (e-posta, telefon, tarih...)
+        ├── veritabani.py     VeriTabani sınıfı: MySQL bağlantısı ve bütün SQL sorguları
+        ├── servis.py         Servis sınıfı: iş kuralları (SQL içermez)
+        ├── rapor.py          Rapor sınıfı: genel özet (kelime, tamamlanma, gecikme)
+        ├── aktarici.py       CsvAktarici sınıfı: raporu CSV dosyasına yazar
+        └── gui/              Arayüz ekranları (tema.py: renkler, yazı tipleri, ikonlar)
 ```
 
 ## Sınıf yapısı
@@ -111,9 +116,12 @@ Kayit                ortak ebeveyn: id (@property, salt okunur), dogrula(), dege
 
 **Gereksinimler:** Python 3.10+, MySQL 8 veya MariaDB 10.2+ (ör. XAMPP)
 
+Bütün komutlar `kod/` klasöründe çalıştırılır.
+
 1. Bağımlılıkları kurun:
 
    ```bash
+   cd kod
    python -m venv .venv
    .venv\Scripts\activate        # Windows
    pip install -r requirements.txt
@@ -131,7 +139,7 @@ Kayit                ortak ebeveyn: id (@property, salt okunur), dogrula(), dege
    python kurulum.py --bos    # yalnızca şema
    ```
 
-   Aynı işlem phpMyAdmin'den `sql/sema.sql` ve `sql/ornek_veri.sql` içe aktarılarak da yapılabilir.
+   Aynı işlem phpMyAdmin'den `kod/sql/sema.sql` ve `kod/sql/ornek_veri.sql` içe aktarılarak da yapılabilir.
 
    > Kurulum tabloları silip yeniden oluşturur, mevcut veriler gider.
 
@@ -154,12 +162,12 @@ Kayit                ortak ebeveyn: id (@property, salt okunur), dogrula(), dege
 `v_proje` görünümü projeleri müşteri adı ve ilerleme yüzdesiyle listeler. İlerleme, tamamlanan
 görevlerin kelime sayısının projenin toplam kelimesine oranıdır.
 
-`sql/ornek_sorgular.sql` içinde gecikmiş görevler, çevirmen iş yükü, müşteri başına proje,
+`kod/sql/ornek_sorgular.sql` içinde gecikmiş görevler, çevirmen iş yükü, müşteri başına proje,
 dil çiftine göre kelime gibi rapor sorguları bulunur.
 
 ## Geliştirme
 
-Bir ekranı veritabanı olmadan, örnek verilerle tek başına açmak için (proje kökünden):
+Bir ekranı veritabanı olmadan, örnek verilerle tek başına açmak için (`kod/` klasöründen):
 
 ```bash
 python -m uygulama.gui.proje_ekrani
@@ -181,10 +189,10 @@ Bu projede Claude (Anthropic) ve ChatGPT kullanılmıştır. Hangi özelliklerin
 
 | Bölüm | Dosyalar | Yapay zekâ kullanımı |
 | --- | --- | --- |
-| Uygulama iskeleti | `uygulama/gui/`, `main.py` | Uygulamanın nasıl çalışacağını ve ilk yapısını (ekranlar, menü, ortak kayıt ekranı) Hasan Alp Güngör kurdu. |
-| Arayüz | `uygulama/gui/` | Görsel tasarım (tema, renkler, menü, kartlar, bildirimler), arama gecikmesi ve ekran önbelleği Claude ile yazıldı. |
-| İş mantığı (OOP) | `uygulama/modeller.py`, `uygulama/servis.py`, `uygulama/dogrulama.py` | İş akışını, iş kurallarını ve sınıf yapısını Hasan Alp Güngör ve Toprak Öz belirledi (kalıtım ağacı `Kayit → Kisi → Cevirmen / Yetkili`, doğrulamanın `dogrula()` metodunda hata mesajı döndürmesi, SQL'in tek bir `VeriTabani` sınıfında toplanması, modellerin ekleme ve güncellemede kullanılması). Harun Dağtekin küçük eklemelerde bulundu. |
-| Veritabanı | `uygulama/veritabani.py`, `sql/` | Tabloları, ilişkileri ve kısıtları içeren veritabanı tasarımını Toprak Öz yaptı. MySQL'e geçiş, şema, örnek veriler, rapor sorguları ve `VeriTabani` sınıfı Claude ile yazıldı. |
-| Ücret ve raporlar | `uygulama/rapor.py`, `uygulama/aktarici.py`, `uygulama/servis.py`, `uygulama/gui/`, `sql/` | Çevirmen kelime ücreti, görev tutarı ve proje maliyeti; terim kontrolü, çevirmen başına 5 açık görev sınırı, `Rapor` ve `CsvAktarici` sınıfları, CSV'ye aktarma ve panel kartlarından rapor açma Claude ile yazıldı. Eklenecek özellikler ve kurallar grup tarafından belirlendi, sonuç grup tarafından test edildi. |
+| Uygulama iskeleti | `kod/uygulama/gui/`, `kod/main.py` | Uygulamanın nasıl çalışacağını ve ilk yapısını (ekranlar, menü, ortak kayıt ekranı) Hasan Alp Güngör kurdu. |
+| Arayüz | `kod/uygulama/gui/` | Görsel tasarım (tema, renkler, menü, kartlar, bildirimler), arama gecikmesi ve ekran önbelleği Claude ile yazıldı. |
+| İş mantığı (OOP) | `kod/uygulama/modeller.py`, `kod/uygulama/servis.py`, `kod/uygulama/dogrulama.py` | İş akışını, iş kurallarını ve sınıf yapısını Hasan Alp Güngör ve Toprak Öz belirledi (kalıtım ağacı `Kayit → Kisi → Cevirmen / Yetkili`, doğrulamanın `dogrula()` metodunda hata mesajı döndürmesi, SQL'in tek bir `VeriTabani` sınıfında toplanması, modellerin ekleme ve güncellemede kullanılması). Harun Dağtekin küçük eklemelerde bulundu. |
+| Veritabanı | `kod/uygulama/veritabani.py`, `kod/sql/` | Tabloları, ilişkileri ve kısıtları içeren veritabanı tasarımını Toprak Öz yaptı. MySQL'e geçiş, şema, örnek veriler, rapor sorguları ve `VeriTabani` sınıfı Claude ile yazıldı. |
+| Ücret ve raporlar | `kod/uygulama/rapor.py`, `kod/uygulama/aktarici.py`, `kod/uygulama/servis.py`, `kod/uygulama/gui/`, `kod/sql/` | Çevirmen kelime ücreti, görev tutarı ve proje maliyeti; terim kontrolü, çevirmen başına 5 açık görev sınırı, `Rapor` ve `CsvAktarici` sınıfları, CSV'ye aktarma ve panel kartlarından rapor açma Claude ile yazıldı. Eklenecek özellikler ve kurallar grup tarafından belirlendi, sonuç grup tarafından test edildi. |
 | Dokümantasyon | `README.md`, `docs/` | README ve ekran görüntüleri Claude ile hazırlandı. Görev dağılımı ve bu beyan güncellenirken ChatGPT'den destek alındı. |
 | Sunum ve hazırlık | `sunum.pptx`, prova dokümanları | Slaytlar ve konuşmacı notları ChatGPT ile, kod anlatımı ve prova dokümanları Claude ile hazırlandı. |
