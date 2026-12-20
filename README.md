@@ -25,7 +25,8 @@ Python, [CustomTkinter](https://github.com/TomSchimansky/CustomTkinter) ve MySQL
 
 - **Panel:** Toplam / devam eden proje, aktif çevirmen ve bekleyen görev sayıları; gecikmiş ve
   14 gün içinde teslimi olan görevler
-- **Projeler:** Müşteri, dil çifti, tarihler, kelime sayısı, durum ve otomatik hesaplanan ilerleme yüzdesi
+- **Projeler:** Müşteri, dil çifti, tarihler, kelime sayısı, durum ve otomatik hesaplanan ilerleme yüzdesi; çift tıklanınca projenin görevleri, terimleri ve
+  ilerlemesi ayrı bir detay penceresinde açılır
 - **Görevler:** Projeyi çevirmenlere parça parça dağıtma, durum takibi (Atandı → Çeviride → Kontrolde → Tamamlandı)
 - **Çevirmenler ve Müşteriler:** İletişim bilgileri, dil çifti, deneyim
 - **Terim Sözlüğü:** Her proje için kaynak ve hedef terimler, notlar

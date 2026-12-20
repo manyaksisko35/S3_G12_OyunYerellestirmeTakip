@@ -3,15 +3,33 @@ from decimal import Decimal
 
 from uygulama.dogrulama import para_metni
 from uygulama.gui.ortak import CrudEkrani, Girdi, KayitSecim, Secim, onizleme
+from uygulama.gui.proje_detay import ProjeDetayPenceresi
 from uygulama.sabitler import DILLER, PROJE_DURUMLARI as DURUMLAR
 
 
 class ProjeEkrani(CrudEkrani):
     BASLIK = "Projeler"
-    ACIKLAMA = "Yerelleştirme projeleri"
+    ACIKLAMA = "Yerelleştirme projeleri · ayrıntı için çift tıklayın"
     AD = "proje"
     SUTUNLAR = [("Oyun Adı", 150), ("Müşteri", 125), ("Dil", 165), ("Teslim", 90),
                 ("Kelime", 70), ("Maliyet", 105), ("Durum", 105), ("İlerleme", 75)]
+
+    def __init__(self, master, servis):
+        super().__init__(master, servis)
+        self.detay = None
+        self.tablo.bind("<Double-1>", self.detay_ac, add="+")
+        self.tablo.bind("<Return>", self.detay_ac, add="+")
+
+    def detay_ac(self, olay=None):
+        if olay is not None and olay.type == "4" and \
+                self.tablo.identify_region(olay.x, olay.y) != "cell":
+            return
+        kimlik = next(iter(self.tablo.selection()), "")
+        if kimlik not in self.satirlar:
+            return
+        if self.detay is not None and self.detay.winfo_exists():
+            self.detay.destroy()
+        self.detay = ProjeDetayPenceresi(self, self.servis, self.satirlar[kimlik])
 
     def form_olustur(self, form):
         oyun = Girdi(form, "Oyun Adı")
