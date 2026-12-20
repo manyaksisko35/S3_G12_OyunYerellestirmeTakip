@@ -29,6 +29,8 @@ Python, [CustomTkinter](https://github.com/TomSchimansky/CustomTkinter) ve MySQL
 - **Görevler:** Projeyi çevirmenlere parça parça dağıtma, durum takibi (Atandı → Çeviride → Kontrolde → Tamamlandı)
 - **Çevirmenler ve Müşteriler:** İletişim bilgileri, dil çifti, deneyim
 - **Terim Sözlüğü:** Her proje için kaynak ve hedef terimler, notlar
+- **Raporlar:** Gecikmiş görevler, çevirmen iş yükü ve performansı, müşteri ve dil çifti
+  özetleri, görevlere dağıtılmamış kelime, açık görevi olmayan çevirmenler
 - Her ekranda arama, görev ve terimlerde proje filtresi
 - Açık / koyu tema; son seçilen tema `ayarlar.json` dosyasında saklanır ve uygulama bir
   sonraki açılışta aynı temayla başlar

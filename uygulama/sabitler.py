@@ -10,3 +10,4 @@ GOREV_DURUMLARI = ["Atandı", "Çeviride", "Kontrolde", "Tamamlandı"]
 TAMAMLANDI = "Tamamlandı"
 IPTAL = "İptal"
 DEVAM_EDIYOR = "Devam Ediyor"
+BEKLEMEDE = "Beklemede"

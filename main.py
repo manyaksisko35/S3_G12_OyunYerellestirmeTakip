@@ -9,10 +9,9 @@ def main():
     try:
         servis = Servis()
     except VeritabaniHatasi as hata:
-        # Bozuk veri dosyasının üzerine yazılmasın diye uygulama açılmaz
         kok = Tk()
         kok.withdraw()
-        messagebox.showerror("Veri Dosyası Hatası", str(hata), parent=kok)
+        messagebox.showerror("Veritabanı Bağlantı Hatası", str(hata), parent=kok)
         kok.destroy()
         return
     AnaPencere(servis=servis).mainloop()

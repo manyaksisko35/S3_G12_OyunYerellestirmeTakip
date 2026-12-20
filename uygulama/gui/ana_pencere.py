@@ -8,6 +8,7 @@ from uygulama.gui.musteri_ekrani import MusteriEkrani
 from uygulama.gui.ortak import hata_goster, tablo_stili
 from uygulama.gui.panel_ekrani import PanelEkrani
 from uygulama.gui.proje_ekrani import ProjeEkrani
+from uygulama.gui.rapor_ekrani import RaporEkrani
 from uygulama.gui.sozluk_ekrani import SozlukEkrani
 
 # Menü adı -> (ekran sınıfı, ikon)
@@ -18,6 +19,7 @@ EKRANLAR = {
     "Çevirmenler": (CevirmenEkrani, "cevirmen"),
     "Müşteriler": (MusteriEkrani, "musteri"),
     "Terim Sözlüğü": (SozlukEkrani, "sozluk"),
+    "Raporlar": (RaporEkrani, "rapor"),
 }
 TEMALAR = {"Açık": "light", "Koyu": "dark"}
 

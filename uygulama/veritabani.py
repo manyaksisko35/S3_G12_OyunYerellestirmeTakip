@@ -363,6 +363,68 @@ class VeriTabani:
             "ORDER BY g.teslim_tarihi, g.gorev_id", (tamamlandi, son_tarih))
 
 
+    def gecikmis_gorevler(self, bugun, tamamlandi):
+        return self.sorgu(
+            "SELECT g.baslik, p.oyun_adi, CONCAT(c.ad, ' ', c.soyad), g.teslim_tarihi, "
+            "DATEDIFF(%s, g.teslim_tarihi), g.durum FROM gorev g "
+            "JOIN proje p ON p.proje_id = g.proje_id "
+            "JOIN cevirmen c ON c.cevirmen_id = g.cevirmen_id "
+            "WHERE g.durum <> %s AND g.teslim_tarihi < %s "
+            "ORDER BY g.teslim_tarihi, g.gorev_id", (bugun, tamamlandi, bugun))
+
+    def cevirmen_is_yuku(self, tamamlandi):
+        return self.sorgu(
+            "SELECT CONCAT(c.ad, ' ', c.soyad), CONCAT(c.kaynak_dil, ' → ', c.hedef_dil), "
+            "COUNT(g.gorev_id), COALESCE(SUM(g.kelime_sayisi), 0) FROM cevirmen c "
+            "LEFT JOIN gorev g ON g.cevirmen_id = c.cevirmen_id AND g.durum <> %s "
+            "GROUP BY c.cevirmen_id, c.ad, c.soyad, c.kaynak_dil, c.hedef_dil "
+            "ORDER BY 4 DESC, 1", (tamamlandi,))
+
+    def cevirmen_performansi(self, tamamlandi):
+        return self.sorgu(
+            "SELECT CONCAT(c.ad, ' ', c.soyad), CONCAT(c.kaynak_dil, ' → ', c.hedef_dil), "
+            "COUNT(g.gorev_id), SUM(g.kelime_sayisi) FROM cevirmen c "
+            "JOIN gorev g ON g.cevirmen_id = c.cevirmen_id "
+            "WHERE g.durum = %s "
+            "GROUP BY c.cevirmen_id, c.ad, c.soyad, c.kaynak_dil, c.hedef_dil "
+            "ORDER BY 4 DESC, 1", (tamamlandi,))
+
+    def musteri_ozeti(self, devam_ediyor):
+        return self.sorgu(
+            "SELECT m.firma_adi, COUNT(p.proje_id), COALESCE(SUM(p.durum = %s), 0), "
+            "COALESCE(SUM(p.toplam_kelime), 0) FROM musteri m "
+            "LEFT JOIN proje p ON p.musteri_id = m.musteri_id "
+            "GROUP BY m.musteri_id, m.firma_adi "
+            "ORDER BY 4 DESC, 1", (devam_ediyor,))
+
+    def dil_cifti_ozeti(self, iptal):
+        return self.sorgu(
+            "SELECT CONCAT(kaynak_dil, ' → ', hedef_dil), COUNT(*), SUM(toplam_kelime) "
+            "FROM proje WHERE durum <> %s "
+            "GROUP BY kaynak_dil, hedef_dil "
+            "ORDER BY 3 DESC, 1", (iptal,))
+
+    def dagitilmamis_kelime(self, durumlar):
+        yer_tutucular = ", ".join(["%s"] * len(durumlar))
+        return self.sorgu(
+            "SELECT p.oyun_adi, CONCAT(p.kaynak_dil, ' → ', p.hedef_dil), p.toplam_kelime, "
+            "COALESCE(SUM(g.kelime_sayisi), 0), "
+            "p.toplam_kelime - COALESCE(SUM(g.kelime_sayisi), 0) FROM proje p "
+            "LEFT JOIN gorev g ON g.proje_id = p.proje_id "
+            f"WHERE p.durum IN ({yer_tutucular}) "
+            "GROUP BY p.proje_id, p.oyun_adi, p.kaynak_dil, p.hedef_dil, p.toplam_kelime "
+            "HAVING p.toplam_kelime - COALESCE(SUM(g.kelime_sayisi), 0) > 0 "
+            "ORDER BY 5 DESC, 1", tuple(durumlar))
+
+    def bostaki_cevirmenler(self, tamamlandi):
+        return self.sorgu(
+            "SELECT CONCAT(c.ad, ' ', c.soyad), CONCAT(c.kaynak_dil, ' → ', c.hedef_dil), "
+            "c.deneyim_yili, c.eposta FROM cevirmen c "
+            "WHERE NOT EXISTS (SELECT 1 FROM gorev g "
+            "WHERE g.cevirmen_id = c.cevirmen_id AND g.durum <> %s) "
+            "ORDER BY c.deneyim_yili DESC, 1", (tamamlandi,))
+
+
 def sql_dosyasini_calistir(baglanti, yol):
     """Bir .sql dosyasındaki komutları sırayla çalıştırır."""
     with open(yol, encoding="utf-8") as dosya:

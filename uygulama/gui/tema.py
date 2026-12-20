@@ -44,6 +44,7 @@ IKONLAR = {
     "musteri": "\uE821", "sozluk": "\uE82D", "ara": "\uE721", "yenile": "\uE72C",
     "ekle": "\uE710", "tamam": "\uE73E", "uyari": "\uE7BA", "kure": "\uE774",
     "gunes": "\uE706", "ay": "\uE708", "saat": "\uE823", "kisi": "\uE77B",
+    "rapor": "\uE9D2",
 }
 
 _aileler = {}

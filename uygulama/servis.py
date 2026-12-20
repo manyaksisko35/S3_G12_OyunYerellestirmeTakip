@@ -14,7 +14,7 @@ from datetime import date, timedelta
 
 from uygulama import dogrulama as d
 from uygulama.modeller import Cevirmen, Gorev, Musteri, Proje, Terim, Yetkili
-from uygulama.sabitler import DEVAM_EDIYOR, IPTAL, TAMAMLANDI
+from uygulama.sabitler import BEKLEMEDE, DEVAM_EDIYOR, IPTAL, TAMAMLANDI
 from uygulama.veritabani import VeriTabani
 
 YAKLASAN_GUN = 14            # panelde gösterilecek teslim aralığı (gün)
@@ -273,3 +273,24 @@ class Servis:
         """Gecikmiş veya YAKLASAN_GUN içinde teslimi olan, bitmemiş görevler."""
         son_tarih = (bugun or date.today()) + timedelta(days=YAKLASAN_GUN)
         return self.db.yaklasan_gorevler(son_tarih, TAMAMLANDI)
+
+    def rapor_gecikmis_gorevler(self, bugun=None):
+        return self.db.gecikmis_gorevler(bugun or date.today(), TAMAMLANDI)
+
+    def rapor_cevirmen_is_yuku(self):
+        return self.db.cevirmen_is_yuku(TAMAMLANDI)
+
+    def rapor_cevirmen_performansi(self):
+        return self.db.cevirmen_performansi(TAMAMLANDI)
+
+    def rapor_musteri_ozeti(self):
+        return self.db.musteri_ozeti(DEVAM_EDIYOR)
+
+    def rapor_dil_cifti_ozeti(self):
+        return self.db.dil_cifti_ozeti(IPTAL)
+
+    def rapor_dagitilmamis_kelime(self):
+        return self.db.dagitilmamis_kelime((BEKLEMEDE, DEVAM_EDIYOR))
+
+    def rapor_bostaki_cevirmenler(self):
+        return self.db.bostaki_cevirmenler(TAMAMLANDI)
