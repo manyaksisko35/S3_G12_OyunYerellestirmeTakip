@@ -181,9 +181,10 @@ Bu projede Claude (Anthropic) ve ChatGPT kullanılmıştır. Hangi özelliklerin
 
 | Bölüm | Dosyalar | Yapay zekâ kullanımı |
 | --- | --- | --- |
+| Uygulama iskeleti | `uygulama/gui/`, `main.py` | Uygulamanın nasıl çalışacağını ve ilk yapısını (ekranlar, menü, ortak kayıt ekranı) Hasan Alp Güngör kurdu. |
 | Arayüz | `uygulama/gui/` | Görsel tasarım (tema, renkler, menü, kartlar, bildirimler), arama gecikmesi ve ekran önbelleği Claude ile yazıldı. |
-| İş mantığı (OOP) | `uygulama/modeller.py`, `uygulama/servis.py`, `uygulama/dogrulama.py` | Tasarım kararları grup tarafından verildi (kalıtım ağacı `Kayit → Kisi → Cevirmen / Yetkili`, doğrulamanın `dogrula()` metodunda hata mesajı döndürmesi, SQL'in tek bir `VeriTabani` sınıfında toplanması, modellerin ekleme ve güncellemede kullanılması). Kod Claude tarafından yazıldı. |
-| Veritabanı | `uygulama/veritabani.py`, `sql/` | MySQL'e geçiş, şema, örnek veriler, rapor sorguları ve `VeriTabani` sınıfı Claude ile yazıldı. |
+| İş mantığı (OOP) | `uygulama/modeller.py`, `uygulama/servis.py`, `uygulama/dogrulama.py` | İş akışını, iş kurallarını ve sınıf yapısını Hasan Alp Güngör ve Toprak Öz belirledi (kalıtım ağacı `Kayit → Kisi → Cevirmen / Yetkili`, doğrulamanın `dogrula()` metodunda hata mesajı döndürmesi, SQL'in tek bir `VeriTabani` sınıfında toplanması, modellerin ekleme ve güncellemede kullanılması). Harun Dağtekin küçük eklemelerde bulundu. |
+| Veritabanı | `uygulama/veritabani.py`, `sql/` | Tabloları, ilişkileri ve kısıtları içeren veritabanı tasarımını Toprak Öz yaptı. MySQL'e geçiş, şema, örnek veriler, rapor sorguları ve `VeriTabani` sınıfı Claude ile yazıldı. |
 | Ücret ve raporlar | `uygulama/rapor.py`, `uygulama/aktarici.py`, `uygulama/servis.py`, `uygulama/gui/`, `sql/` | Çevirmen kelime ücreti, görev tutarı ve proje maliyeti; terim kontrolü, çevirmen başına 5 açık görev sınırı, `Rapor` ve `CsvAktarici` sınıfları, CSV'ye aktarma ve panel kartlarından rapor açma Claude ile yazıldı. Eklenecek özellikler ve kurallar grup tarafından belirlendi, sonuç grup tarafından test edildi. |
 | Dokümantasyon | `README.md`, `docs/` | README ve ekran görüntüleri Claude ile hazırlandı. Görev dağılımı ve bu beyan güncellenirken ChatGPT'den destek alındı. |
 | Sunum ve hazırlık | `sunum.pptx`, prova dokümanları | Slaytlar ve konuşmacı notları ChatGPT ile, kod anlatımı ve prova dokümanları Claude ile hazırlandı. |
