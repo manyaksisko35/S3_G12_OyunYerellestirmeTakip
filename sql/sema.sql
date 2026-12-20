@@ -38,9 +38,11 @@ CREATE TABLE cevirmen (
     kaynak_dil     VARCHAR(30)  NOT NULL,
     hedef_dil      VARCHAR(30)  NOT NULL,
     deneyim_yili   TINYINT UNSIGNED NOT NULL DEFAULT 0,
+    kelime_ucreti  DECIMAL(6, 2) NOT NULL DEFAULT 0,
     CONSTRAINT uq_cevirmen_eposta UNIQUE (eposta),
     CONSTRAINT ck_cevirmen_dil     CHECK (kaynak_dil <> hedef_dil),
-    CONSTRAINT ck_cevirmen_deneyim CHECK (deneyim_yili <= 60)
+    CONSTRAINT ck_cevirmen_deneyim CHECK (deneyim_yili <= 60),
+    CONSTRAINT ck_cevirmen_ucret   CHECK (kelime_ucreti >= 0)
 ) ENGINE = InnoDB;
 
 -- Yerelleştirme projeleri
@@ -96,6 +98,7 @@ CREATE TABLE terim (
 
 -- Proje listesi: müşteri adı ve ilerleme yüzdesiyle
 -- İlerleme = tamamlanan görevlerin kelime sayısı / projenin toplam kelimesi
+-- Maliyet = görevlerin kelime sayısı x görevdeki çevirmenin kelime ücreti
 CREATE VIEW v_proje AS
 SELECT p.proje_id,
        p.oyun_adi,
@@ -109,9 +112,11 @@ SELECT p.proje_id,
        p.durum,
        CAST(LEAST(100, FLOOR(
            COALESCE(SUM(CASE WHEN g.durum = 'Tamamlandı' THEN g.kelime_sayisi END), 0)
-           * 100 / p.toplam_kelime)) AS UNSIGNED) AS ilerleme
+           * 100 / p.toplam_kelime)) AS UNSIGNED) AS ilerleme,
+       COALESCE(SUM(g.kelime_sayisi * c.kelime_ucreti), 0) AS maliyet
 FROM proje p
 JOIN musteri m ON m.musteri_id = p.musteri_id
 LEFT JOIN gorev g ON g.proje_id = p.proje_id
+LEFT JOIN cevirmen c ON c.cevirmen_id = g.cevirmen_id
 GROUP BY p.proje_id, p.oyun_adi, p.musteri_id, m.firma_adi, p.kaynak_dil,
          p.hedef_dil, p.baslangic_tarihi, p.teslim_tarihi, p.toplam_kelime, p.durum;

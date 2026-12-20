@@ -34,6 +34,16 @@ INSERT INTO cevirmen (cevirmen_id, ad, soyad, eposta, telefon, kaynak_dil, hedef
     (7, 'Selin',  'Öztürk', 'selin.ozturk@ceviri.net', '0541 707 86 96', 'Türkçe',    'Almanca',   4),
     (8, 'Ece',    'Polat',  'ece.polat@ceviri.net',    '0543 808 97 07', 'Türkçe',    'Fransızca', 3);
 
+-- Çevirmenlerin kelime başı ücretleri (TL)
+UPDATE cevirmen SET kelime_ucreti = 0.40 WHERE cevirmen_id = 1;
+UPDATE cevirmen SET kelime_ucreti = 0.55 WHERE cevirmen_id = 2;
+UPDATE cevirmen SET kelime_ucreti = 0.30 WHERE cevirmen_id = 3;
+UPDATE cevirmen SET kelime_ucreti = 0.75 WHERE cevirmen_id = 4;
+UPDATE cevirmen SET kelime_ucreti = 0.50 WHERE cevirmen_id = 5;
+UPDATE cevirmen SET kelime_ucreti = 0.60 WHERE cevirmen_id = 6;
+UPDATE cevirmen SET kelime_ucreti = 0.45 WHERE cevirmen_id = 7;
+UPDATE cevirmen SET kelime_ucreti = 0.50 WHERE cevirmen_id = 8;
+
 INSERT INTO proje (proje_id, oyun_adi, musteri_id, kaynak_dil, hedef_dil,
                    baslangic_tarihi, teslim_tarihi, toplam_kelime, durum) VALUES
     (1, 'Gölge Diyarı',       1, 'İngilizce', 'Türkçe',    CURDATE() - INTERVAL 30 DAY, CURDATE() + INTERVAL 40 DAY, 60000, 'Devam Ediyor'),

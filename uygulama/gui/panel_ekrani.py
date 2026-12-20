@@ -7,12 +7,12 @@ from uygulama.gui import tema
 from uygulama.gui.ortak import (_hucre, hata_goster, hayalet_buton, kart, sayfa_basligi,
                                 tablo_olustur)
 
-# Başlık, ikon, açıklama
+# Başlık, ikon, açıklama, tıklanınca açılacak rapor
 KARTLAR = [
-    ("Toplam Proje", "proje", "kayıtlı proje"),
-    ("Devam Eden Proje", "saat", "şu an süren"),
-    ("Aktif Çevirmen", "kisi", "açık görevi olan"),
-    ("Bekleyen Görev", "gorev", "tamamlanmamış"),
+    ("Toplam Proje", "proje", "kayıtlı proje", "Dil çiftleri"),
+    ("Devam Eden Proje", "saat", "şu an süren", "Dağıtılmamış kelime"),
+    ("Aktif Çevirmen", "kisi", "açık görevi olan", "Çevirmen iş yükü"),
+    ("Bekleyen Görev", "gorev", "tamamlanmamış", "Gecikmiş görevler"),
 ]
 AYLAR = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos",
          "Eylül", "Ekim", "Kasım", "Aralık"]
@@ -47,7 +47,7 @@ class PanelEkrani(ctk.CTkFrame):
 
         # Özet kartları
         self.sayilar = []
-        for i, (yazi, ikon_adi, aciklama) in enumerate(KARTLAR):
+        for i, (yazi, ikon_adi, aciklama, rapor) in enumerate(KARTLAR):
             kutu = kart(self)
             kutu.grid(row=1, column=i, sticky="nsew",
                       padx=(0 if i == 0 else 8, 0 if i == 3 else 8), pady=(0, 20))
@@ -65,6 +65,7 @@ class PanelEkrani(ctk.CTkFrame):
                          anchor="w", height=16).grid(row=2, column=0, columnspan=2, sticky="w",
                                                      padx=20, pady=(0, 20))
             self.sayilar.append(sayi)
+            self._tiklanabilir_yap(kutu, rapor)
 
         # Yaklaşan teslimler
         liste = kart(self)
@@ -90,6 +91,22 @@ class PanelEkrani(ctk.CTkFrame):
                                       text_color=tema.SILIK, fg_color=tema.KART)
 
         self.yenile()
+
+    def _tiklanabilir_yap(self, kutu, rapor):
+        """Karta (ve içindeki yazılara) tıklanınca ilgili rapor açılır."""
+        def ac(_olay):
+            rapor_ac = getattr(self.winfo_toplevel(), "rapor_ac", None)
+            if rapor_ac is not None:         # önizlemede ana pencere yok
+                rapor_ac(rapor)
+
+        def uzerinde(evet):
+            kutu.configure(border_color=tema.VURGU if evet else tema.KENAR)
+
+        for parca in (kutu, *kutu.winfo_children()):
+            parca.configure(cursor="hand2")
+            parca.bind("<Button-1>", ac)
+            parca.bind("<Enter>", lambda _: uzerinde(True))
+            parca.bind("<Leave>", lambda _: uzerinde(False))
 
     def goster(self):
         """Ekrana geri dönüldüğünde özet yeniden hesaplanır."""

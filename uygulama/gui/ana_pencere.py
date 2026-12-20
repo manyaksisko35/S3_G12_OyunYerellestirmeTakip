@@ -131,6 +131,11 @@ class AnaPencere(ctk.CTk):
             self.ekran = self.ekranlar[ad] = EKRANLAR[ad][0](self, self.servis)
         self.ekran.grid(row=0, column=2, sticky="nsew", padx=32, pady=(28, 28))
 
+    def rapor_ac(self, ad):
+        """Raporlar ekranını açıp istenen raporu seçer (paneldeki kartlar için)."""
+        self.ekran_ac("Raporlar")
+        self.ekran.rapor_goster(ad)
+
     def tema_ayarla(self, mod):
         ctk.set_appearance_mode(mod)
         tema.modu_kaydet(mod)                # sonraki açılışta aynı temayla başlasın

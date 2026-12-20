@@ -5,6 +5,7 @@ değeri döndürür, değilse kullanıcıya gösterilecek mesajla ValueError ata
 """
 import re
 from datetime import date
+from decimal import Decimal
 
 HARF = "A-Za-zÇĞİÖŞÜçğıöşüÂÎÛâîû"
 _ISIM = re.compile(rf"[{HARF}]+(?:[ '\-][{HARF}]+)*")
@@ -13,6 +14,7 @@ _EPOSTA = re.compile(
     r"@[A-Za-z0-9](?:[A-Za-z0-9\-]*[A-Za-z0-9])?"
     r"(?:\.[A-Za-z0-9](?:[A-Za-z0-9\-]*[A-Za-z0-9])?)*\.[A-Za-z]{2,}")
 _TAM_SAYI = re.compile(r"\d{1,3}(?:[. ]\d{3})+|\d+")   # 1500 / 1.500 / 1 500
+_UCRET = re.compile(r"\d+(?:[.,]\d{1,2})?")              # 0,45 / 0.45 / 2
 _TARIH = re.compile(r"(\d{1,2})[./\-](\d{1,2})[./\-](\d{4})")
 
 
@@ -79,6 +81,25 @@ def tam_sayi(deger, alan, en_az=0, en_cok=None):
     if en_cok is not None and sayi > en_cok:
         raise ValueError(f"'{alan}' en fazla {en_cok:,} olabilir.".replace(",", "."))
     return sayi
+
+
+def ucret(deger, alan, en_cok=1000):
+    """Kuruşlu para değeri; virgül veya nokta kullanılabilir -> Decimal"""
+    ham = zorunlu(deger, alan).replace(" ", "")
+    if not _UCRET.fullmatch(ham):
+        raise ValueError(f"'{alan}' sayı olmalıdır, en fazla 2 kuruş hanesi "
+                         "olabilir (ör. 0,45).")
+    tutar = Decimal(ham.replace(",", "."))
+    if tutar > en_cok:
+        raise ValueError(f"'{alan}' en fazla {en_cok} olabilir.")
+    return tutar
+
+
+def para_metni(tutar):
+    """1234.5 -> '1.234,50 ₺'"""
+    if tutar is None:
+        return ""
+    return f"{tutar:,.2f} ₺".replace(",", "#").replace(".", ",").replace("#", ".")
 
 
 def tarih(deger, alan):

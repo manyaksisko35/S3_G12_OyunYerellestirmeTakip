@@ -82,11 +82,12 @@ class Cevirmen(Kisi):
     TABLO = "cevirmen"
 
     def __init__(self, ad, soyad, eposta, telefon, kaynak_dil, hedef_dil, deneyim,
-                 kayit_id=None):
+                 kelime_ucreti, kayit_id=None):
         super().__init__(ad, soyad, eposta, telefon, kayit_id)
         self.kaynak_dil = kaynak_dil
         self.hedef_dil = hedef_dil
         self.deneyim = deneyim
+        self.kelime_ucreti = kelime_ucreti
 
     @property
     def dil_cifti(self):
@@ -97,9 +98,11 @@ class Cevirmen(Kisi):
         self.kaynak_dil, self.hedef_dil = d.dil_cifti(self.kaynak_dil, self.hedef_dil,
                                                       DILLER)
         self.deneyim = d.tam_sayi(self.deneyim, "Deneyim Yılı", en_az=0, en_cok=60)
+        self.kelime_ucreti = d.ucret(self.kelime_ucreti, "Kelime Ücreti")
 
     def degerler(self):
-        return super().degerler() + (self.kaynak_dil, self.hedef_dil, self.deneyim)
+        return super().degerler() + (self.kaynak_dil, self.hedef_dil, self.deneyim,
+                                     self.kelime_ucreti)
 
 
 class Yetkili(Kisi):
@@ -217,6 +220,8 @@ class Terim(Kayit):
         d.kayit_secimi(self.proje_id, "Proje")
         self.kaynak_terim = d.metin_alani(self.kaynak_terim, "Kaynak Terim", en_cok=100)
         self.hedef_terim = d.metin_alani(self.hedef_terim, "Hedef Terim", en_cok=100)
+        if self.kaynak_terim.lower() == self.hedef_terim.lower():
+            raise ValueError("Kaynak terim ile hedef terim aynı olamaz.")
         # Not alanı isteğe bağlı; boşsa veritabanına NULL yazılır
         self.aciklama = d.metin_alani(self.aciklama, "Not", en_cok=300,
                                       zorunlu_mu=False) or None

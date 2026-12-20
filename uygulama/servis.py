@@ -14,7 +14,9 @@ from datetime import date, timedelta
 
 from uygulama import dogrulama as d
 from uygulama.modeller import Cevirmen, Gorev, Musteri, Proje, Terim, Yetkili
-from uygulama.sabitler import BEKLEMEDE, DEVAM_EDIYOR, IPTAL, TAMAMLANDI
+from uygulama.rapor import Rapor
+from uygulama.sabitler import (BEKLEMEDE, DEVAM_EDIYOR, EN_FAZLA_ACIK_GOREV, IPTAL,
+                               TAMAMLANDI)
 from uygulama.veritabani import VeriTabani
 
 YAKLASAN_GUN = 14            # panelde gösterilecek teslim aralığı (gün)
@@ -85,15 +87,16 @@ class Servis:
     def cevirmen_ara(self, aranan):
         return self.db.cevirmen_listele(aranan)
 
-    def cevirmen_ekle(self, ad, soyad, eposta, telefon, kaynak, hedef, deneyim):
+    def cevirmen_ekle(self, ad, soyad, eposta, telefon, kaynak, hedef, deneyim, ucret):
         return self._cevirmen_kaydet(
-            Cevirmen(ad, soyad, eposta, telefon, kaynak, hedef, deneyim))
+            Cevirmen(ad, soyad, eposta, telefon, kaynak, hedef, deneyim, ucret))
 
     def cevirmen_guncelle(self, kayit_id, ad, soyad, eposta, telefon, kaynak,
-                          hedef, deneyim):
+                          hedef, deneyim, ucret):
         self._bul("cevirmen", kayit_id, "Çevirmen")
         self._cevirmen_kaydet(
-            Cevirmen(ad, soyad, eposta, telefon, kaynak, hedef, deneyim, kayit_id=kayit_id))
+            Cevirmen(ad, soyad, eposta, telefon, kaynak, hedef, deneyim, ucret,
+                     kayit_id=kayit_id))
 
     def _cevirmen_kaydet(self, cevirmen):
         self._dogrula(cevirmen)
@@ -223,6 +226,15 @@ class Servis:
                 f"kelime, diğer görevlere {dagitilan} kelime dağıtılmış "
                 f"(en fazla {proje['toplam_kelime'] - dagitilan} kelime kaldı).")
 
+        # Bir çevirmenin aynı anda en fazla EN_FAZLA_ACIK_GOREV açık görevi olabilir
+        if not gorev.tamamlandi_mi:
+            acik = self.db.acik_gorev_sayisi(gorev.cevirmen_id, TAMAMLANDI, gorev.id)
+            if acik >= EN_FAZLA_ACIK_GOREV:
+                raise ValueError(
+                    f"{cevirmen['ad']} {cevirmen['soyad']} adlı çevirmenin zaten {acik} "
+                    f"açık görevi var (en fazla {EN_FAZLA_ACIK_GOREV}). Önce bir görevini "
+                    "tamamlayın veya başka bir çevirmen seçin.")
+
         self._tekrar_olmasin(gorev, {"proje_id": gorev.proje_id, "baslik": gorev.baslik},
                              "Bu projede aynı başlıklı bir görev zaten var.")
 
@@ -273,6 +285,13 @@ class Servis:
         """Gecikmiş veya YAKLASAN_GUN içinde teslimi olan, bitmemiş görevler."""
         son_tarih = (bugun or date.today()) + timedelta(days=YAKLASAN_GUN)
         return self.db.yaklasan_gorevler(son_tarih, TAMAMLANDI)
+
+    def genel_rapor(self, bugun=None):
+        """Bütün görevlerden Rapor nesnesi oluşturur."""
+        rapor = Rapor(bugun)
+        for _, _, _, _, _, _, kelime, teslim, durum, _ in self.db.gorev_listele():
+            rapor.gorev_ekle(kelime, teslim, durum)
+        return rapor
 
     def rapor_gecikmis_gorevler(self, bugun=None):
         return self.db.gecikmis_gorevler(bugun or date.today(), TAMAMLANDI)

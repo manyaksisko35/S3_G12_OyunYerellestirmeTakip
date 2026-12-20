@@ -135,7 +135,7 @@ class VeriTabani:
         "musteri": ("musteri_id", ("firma_adi", "yetkili_ad", "yetkili_soyad", "eposta",
                                    "telefon")),
         "cevirmen": ("cevirmen_id", ("ad", "soyad", "eposta", "telefon", "kaynak_dil",
-                                     "hedef_dil", "deneyim_yili")),
+                                     "hedef_dil", "deneyim_yili", "kelime_ucreti")),
         "proje": ("proje_id", ("oyun_adi", "musteri_id", "kaynak_dil", "hedef_dil",
                                "baslangic_tarihi", "teslim_tarihi", "toplam_kelime",
                                "durum")),
@@ -261,7 +261,7 @@ class VeriTabani:
     def cevirmen_listele(self, aranan=None):
         return self._listele(
             "SELECT cevirmen_id, ad, soyad, eposta, telefon, kaynak_dil, hedef_dil, "
-            "deneyim_yili FROM cevirmen",
+            "deneyim_yili, kelime_ucreti FROM cevirmen",
             "CONCAT_WS(' ', ad, soyad, eposta, telefon, kaynak_dil, hedef_dil, "
             "deneyim_yili)",
             "cevirmen_id", aranan)
@@ -269,7 +269,8 @@ class VeriTabani:
     def proje_listele(self, aranan=None):
         return self._listele(
             "SELECT proje_id, oyun_adi, musteri_id, firma_adi, kaynak_dil, hedef_dil, "
-            "baslangic_tarihi, teslim_tarihi, toplam_kelime, durum, ilerleme FROM v_proje",
+            "baslangic_tarihi, teslim_tarihi, toplam_kelime, durum, ilerleme, maliyet "
+            "FROM v_proje",
             f"CONCAT_WS(' ', oyun_adi, firma_adi, kaynak_dil, hedef_dil, "
             f"{_tarih_sql('baslangic_tarihi')}, {_tarih_sql('teslim_tarihi')}, "
             f"toplam_kelime, durum)",
@@ -283,7 +284,7 @@ class VeriTabani:
         return self._listele(
             "SELECT g.gorev_id, g.proje_id, p.oyun_adi, g.cevirmen_id, "
             "CONCAT(c.ad, ' ', c.soyad), g.baslik, g.kelime_sayisi, g.teslim_tarihi, "
-            "g.durum FROM gorev g "
+            "g.durum, g.kelime_sayisi * c.kelime_ucreti FROM gorev g "
             "JOIN proje p ON p.proje_id = g.proje_id "
             "JOIN cevirmen c ON c.cevirmen_id = g.cevirmen_id",
             f"CONCAT_WS(' ', p.oyun_adi, c.ad, c.soyad, g.baslik, g.kelime_sayisi, "
@@ -341,6 +342,13 @@ class VeriTabani:
         return int(self.deger(
             "SELECT COALESCE(SUM(kelime_sayisi), 0) FROM gorev "
             "WHERE proje_id = %s AND gorev_id <> %s", (proje_id, haric_gorev_id or 0)) or 0)
+
+    def acik_gorev_sayisi(self, cevirmen_id, tamamlandi, haric_gorev_id=None):
+        """Çevirmenin tamamlanmamış görev sayısı (bir görev hariç)."""
+        return int(self.deger(
+            "SELECT COUNT(*) FROM gorev "
+            "WHERE cevirmen_id = %s AND durum <> %s AND gorev_id <> %s",
+            (cevirmen_id, tamamlandi, haric_gorev_id or 0)) or 0)
 
     def panel_ozeti(self, devam_ediyor, tamamlandi):
         """(toplam proje, devam eden proje, aktif çevirmen, bekleyen görev)"""

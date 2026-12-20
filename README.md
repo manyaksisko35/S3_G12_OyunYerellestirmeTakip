@@ -174,4 +174,5 @@ Bu projede Claude (Anthropic) kullanılmıştır:
 | İş mantığı (OOP) | `uygulama/modeller.py`, `uygulama/servis.py`, `uygulama/dogrulama.py` | Tasarım kararları grup tarafından verildi (kalıtım ağacı `Kayit → Kisi → Cevirmen / Yetkili`, doğrulamanın `dogrula()` metodunda hata mesajı döndürmesi, SQL'in tek bir `VeriTabani` sınıfında toplanması, modellerin ekleme ve güncellemede kullanılması). Kod Claude tarafından yazıldı. |
 | Veritabanı | `uygulama/veritabani.py`, `sql/` | MySQL'e geçiş, şema, örnek veriler, rapor sorguları ve `VeriTabani` sınıfı Claude ile yazıldı. |
 | Dokümantasyon | `README.md`, `docs/` | README ve ekran görüntüleri Claude ile hazırlandı. |
+| Ücret ve raporlar | `uygulama/rapor.py`, `uygulama/aktarici.py`, `uygulama/servis.py`, `uygulama/gui/`, `sql/` | Çevirmen kelime ücreti, görev tutarı ve proje maliyeti; terim kontrolü, çevirmen başına 5 açık görev sınırı, `Rapor` ve `CsvAktarici` sınıfları, CSV'ye aktarma ve panel kartlarından rapor açma Claude ile yazıldı. Eklenecek özellikler ve kurallar grup tarafından belirlendi, sonuç grup tarafından test edildi. |
 

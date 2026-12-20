@@ -1,4 +1,7 @@
 """Çeviri görevleri ekranı."""
+from decimal import Decimal
+
+from uygulama.dogrulama import para_metni
 from uygulama.gui.ortak import CrudEkrani, Girdi, KayitSecim, Secim, onizleme
 from uygulama.sabitler import GOREV_DURUMLARI as DURUMLAR
 
@@ -8,7 +11,7 @@ class GorevEkrani(CrudEkrani):
     ACIKLAMA = "Çevirmenlere dağıtılan işler"
     AD = "gorev"
     SUTUNLAR = [("Proje", 150), ("Çevirmen", 125), ("Görev Başlığı", 200),
-                ("Kelime", 70), ("Teslim", 95), ("Durum", 105)]
+                ("Kelime", 70), ("Tutar", 100), ("Teslim", 95), ("Durum", 105)]
     PROJE_FILTRESI = True
 
     def form_olustur(self, form):
@@ -30,18 +33,18 @@ class GorevEkrani(CrudEkrani):
         self.cevirmen.doldur(self.secenek_al("cevirmen_secenekleri"))
 
     def tablo_degerleri(self, satir):
-        _, _, proje, _, cevirmen, baslik, kelime, teslim, durum = satir
-        return (proje, cevirmen, baslik, kelime, teslim, durum)
+        _, _, proje, _, cevirmen, baslik, kelime, teslim, durum, tutar = satir
+        return (proje, cevirmen, baslik, kelime, para_metni(tutar), teslim, durum)
 
     def form_degerleri(self, satir):
-        _, proje_id, _, cevirmen_id, _, baslik, kelime, teslim, durum = satir
+        _, proje_id, _, cevirmen_id, _, baslik, kelime, teslim, durum, _ = satir
         return (proje_id, cevirmen_id, baslik, kelime, teslim, durum)
 
 
 if __name__ == "__main__":
     onizleme(GorevEkrani, [
         (1, 1, "Gölge Diyarı", 1, "Elif Aydın", "Diyaloglar - Bölüm 1",
-         8000, "20.12.2026", "Çeviride"),
+         8000, "20.12.2026", "Çeviride", Decimal("3200.00")),
         (2, 1, "Gölge Diyarı", 2, "Can Yıldız", "Menü Metinleri",
-         1500, "24.12.2026", "Atandı"),
+         1500, "24.12.2026", "Atandı", Decimal("1125.00")),
     ])
