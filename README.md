@@ -165,15 +165,25 @@ Bir ekranı veritabanı olmadan, örnek verilerle tek başına açmak için (pro
 python -m uygulama.gui.proje_ekrani
 ```
 
+## Ekip ve görev dağılımı
+
+MBP 207 Görsel Programlama · Section 3, Grup 12 · [GitHub deposu](https://github.com/manyaksisko35/S3_G12_OyunYerellestirmeTakip)
+
+| Grup üyesi | GitHub | Sorumlu olduğu bölüm |
+| --- | --- | --- |
+| Toprak Öz | [torpack](https://github.com/torpack) | MySQL bağlantısı ve yeniden bağlanma, kurulum betiği, beş tablo ve dört yabancı anahtar, `v_proje` ilerleme hesabı, örnek veriler ve 11 örnek SQL sorgusu. `VeriTabani` sınıfında parametreli sorgular, ortak kayıt işlemleri ve hata yönetimi. Sekiz model, `Servis` ve doğrulama kuralları. Arayüz tasarımı, tema kaydı, arama gecikmesi, ekran önbelleği, dosya düzeni ve README. |
+| Hasan Alp Güngör | [manyaksisko35](https://github.com/manyaksisko35) | Proje iskeleti, CrudEkrani ve ortak bileşenler, ana pencere ve menü, beş kayıt ekranı, panel ve rapor ekranı, yedi raporun SQL sorguları ve Servis metotları. |
+| Harun Dağtekin | [HarunDagtekin1907](https://github.com/HarunDagtekin1907) | Rapor ve CsvAktarici sınıfları, ücret ve terim kontrolleri, açık görev sınırı, görev tutarı ve proje maliyeti, ilgili sütunlar, CSV düğmesi ve panel kartlarından rapora geçiş. |
+
 ## Yapay Zekâ Kullanım Beyanı
 
-Bu projede Claude (Anthropic) kullanılmıştır:
+Bu projede Claude (Anthropic) ve ChatGPT kullanılmıştır. Hangi özelliklerin ekleneceğine ve tasarım kararlarına grup olarak biz karar verdik; aşağıda belirtilen bölümlerin kodu yapay zekâ ile yazıldı.
 
 | Bölüm | Dosyalar | Yapay zekâ kullanımı |
 | --- | --- | --- |
 | Arayüz | `uygulama/gui/` | Görsel tasarım (tema, renkler, menü, kartlar, bildirimler), arama gecikmesi ve ekran önbelleği Claude ile yazıldı. |
 | İş mantığı (OOP) | `uygulama/modeller.py`, `uygulama/servis.py`, `uygulama/dogrulama.py` | Tasarım kararları grup tarafından verildi (kalıtım ağacı `Kayit → Kisi → Cevirmen / Yetkili`, doğrulamanın `dogrula()` metodunda hata mesajı döndürmesi, SQL'in tek bir `VeriTabani` sınıfında toplanması, modellerin ekleme ve güncellemede kullanılması). Kod Claude tarafından yazıldı. |
 | Veritabanı | `uygulama/veritabani.py`, `sql/` | MySQL'e geçiş, şema, örnek veriler, rapor sorguları ve `VeriTabani` sınıfı Claude ile yazıldı. |
-| Dokümantasyon | `README.md`, `docs/` | README ve ekran görüntüleri Claude ile hazırlandı. |
 | Ücret ve raporlar | `uygulama/rapor.py`, `uygulama/aktarici.py`, `uygulama/servis.py`, `uygulama/gui/`, `sql/` | Çevirmen kelime ücreti, görev tutarı ve proje maliyeti; terim kontrolü, çevirmen başına 5 açık görev sınırı, `Rapor` ve `CsvAktarici` sınıfları, CSV'ye aktarma ve panel kartlarından rapor açma Claude ile yazıldı. Eklenecek özellikler ve kurallar grup tarafından belirlendi, sonuç grup tarafından test edildi. |
-
+| Dokümantasyon | `README.md`, `docs/` | README ve ekran görüntüleri Claude ile hazırlandı. Görev dağılımı ve bu beyan güncellenirken ChatGPT'den destek alındı. |
+| Sunum ve hazırlık | `sunum.pptx`, prova dokümanları | Slaytlar ve konuşmacı notları ChatGPT ile, kod anlatımı ve prova dokümanları Claude ile hazırlandı. |
