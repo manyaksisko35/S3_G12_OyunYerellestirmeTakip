@@ -185,12 +185,13 @@ MBP 207 Görsel Programlama · Section 3, Grup 12 · [GitHub deposu](https://git
 
 ## Yapay Zekâ Kullanım Beyanı
 
-Bu projede Claude (Anthropic) ve ChatGPT kullanılmıştır. Hangi özelliklerin ekleneceğine ve tasarım kararlarına grup olarak biz karar verdik; aşağıda belirtilen bölümlerin kodu yapay zekâ ile yazıldı.
+Bu projede Claude (Anthropic) ve ChatGPT kullanılmıştır. Hangi özelliklerin ekleneceğine ve tasarım kararlarına grup olarak biz karar verdik; aşağıda hangi bölümlerde yapay zekânın nasıl kullanıldığı belirtilmiştir.
 
 | Bölüm | Dosyalar | Yapay zekâ kullanımı |
 | --- | --- | --- |
 | Uygulama iskeleti | `kod/uygulama/gui/`, `kod/main.py` | Uygulamanın nasıl çalışacağını ve ilk yapısını (ekranlar, menü, ortak kayıt ekranı) Hasan Alp Güngör kurdu. |
 | Arayüz | `kod/uygulama/gui/` | Görsel tasarım (tema, renkler, menü, kartlar, bildirimler), arama gecikmesi ve ekran önbelleği Claude ile yazıldı. |
+| İş mantığı (OOP) | `kod/uygulama/modeller.py`, `kod/uygulama/servis.py`, `kod/uygulama/dogrulama.py` | İş akışını, iş kurallarını ve sınıf yapısını Hasan Alp Güngör ve Toprak Öz belirledi ve kodunu kendileri yazdı (kalıtım ağacı `Kayit → Kisi → Cevirmen / Yetkili`, doğrulamanın `dogrula()` metodunda hata mesajı döndürmesi, SQL'in tek bir `VeriTabani` sınıfında toplanması, modellerin ekleme ve güncellemede kullanılması). Harun Dağtekin küçük eklemelerde bulundu. |
 | Veritabanı | `kod/uygulama/veritabani.py`, `kod/sql/` | Tabloları, ilişkileri ve kısıtları içeren veritabanı tasarımını Toprak Öz yaptı. MySQL'e geçiş, şema, örnek veriler, rapor sorguları ve `VeriTabani` sınıfı Claude ile yazıldı. |
 | Ücret ve raporlar | `kod/uygulama/rapor.py`, `kod/uygulama/aktarici.py`, `kod/uygulama/servis.py`, `kod/uygulama/gui/`, `kod/sql/` | Çevirmen kelime ücreti, görev tutarı ve proje maliyeti; terim kontrolü, çevirmen başına 5 açık görev sınırı, `Rapor` ve `CsvAktarici` sınıfları, CSV'ye aktarma ve panel kartlarından rapor açma. Eklenecek özellikler ve kurallar grup tarafından belirlendi, sonuç grup tarafından test edildi. |
 | Dokümantasyon | `README.md`, `docs/` | README ve ekran görüntüleri Claude ile hazırlandı. Görev dağılımı ve bu beyan güncellenirken ChatGPT'den destek alındı. |
